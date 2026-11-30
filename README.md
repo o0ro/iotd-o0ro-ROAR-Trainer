@@ -75,7 +75,7 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Current mission | Mission text and target area |
 | Mission targets | Number of targets, teleport to the nearest one |
 | Detection buffs | Reveal monsters, lairs and mission targets – always on or cast now |
-| Time of day | Show current time and day, set a time, day speed STOP / ×0.5 – ×100 |
+| Time of day | Show current time and day, set a time, day speed STOP / ×0.5 – ×1000 |
 | Game speed | 0 % (frozen, like pause) – 1000 % in 1 % steps |
 | Town | Level and energy of the town in this level: fill energy, upgrade, downgrade, give energy, soul energy multiplier on delivery |
 
