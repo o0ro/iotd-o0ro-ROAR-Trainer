@@ -22,6 +22,16 @@ In-game trainer for **The I of the Dragon** (`roar.dll`). Press **Page Up** to o
 
 The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 
+### How it is loaded
+`DSOUND.dll` is not removed. `roar.dll` works as a proxy and loads the real one itself, so the game sound works as before:
+
+```
+Original:  TheIOfTheDragon.exe -> DSOUND.dll
+Modded:    TheIOfTheDragon.exe -> roar.dll -> dsound.dll
+```
+
+The real `dsound.dll` comes from the Windows system folder, or from the game folder if a `dsound.dll` is placed there.
+
 ## Settings (roar.ini)
 
 Sections: `[Trainer]` (Key = virtual key code to open the menu, 33 = Page Up), `[Overlay]`, `[Cheats]`, `[Combat]`, `[AutoTarget]`, `[Buffs]`, `[Spells]`, `[World]`, `[Spawn]`, `[Keys]`, `[Profile1..4]`, `[Statistics]`, `[Debug]`. Everything can be changed in the in-game menu; INI files from versions before 0.59 (German names) are converted automatically.
