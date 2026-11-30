@@ -2,6 +2,22 @@
 
 All notable changes. Newest first. Version numbers before 0.45 were plain build numbers (v1–v44).
 
+## 0.65 – 2026-11-30
+- WORLD: game speed 0 % freezes the game like the built-in pause (new slider step after OFF; `-` and `--` go down to 0 %). INI: `[World] GameSpeedPercent=-1`.
+
+## 0.64 – 2026-11-30
+- COMBAT: spell range and splash radius go up to x100 (new steps x7.5, x10, x20, x50, x100).
+
+## 0.63 – 2026-11-30
+- DRAGON: new slider CLIMB SPEED x1–x10 (`[Cheats] ClimbSpeed`, also stored in profiles). Raises climb/descent acceleration and the maximum vertical speed of your own dragon only.
+- Menu is wider (64 instead of 58 characters); tab buttons are taller, sized by their label and have more space between them.
+
+## 0.62 – 2026-11-30
+- DRAGON: new switch NO ALTITUDE LIMIT (`[Cheats] NoHeightLimit`, also stored in profiles). Raises the maximum flight height above ground to 5000; switching it off restores the original limit.
+
+## 0.61 – 2026-11-30
+- WORLD: time-of-day speed slider goes up to x1000 (new steps x200, x500, x1000).
+
 ## 0.60 – 2026-11-30
 - Key names are shown in English when the menu language is English (e.g. `PAGE UP` instead of the Windows name `Bild-nach-oben`), so long names no longer overflow the menu.
 

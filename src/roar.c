@@ -26,7 +26,7 @@
  *   Counter/required U+0xC1C/C20 (red), C24/C28 (green), C2C/C30 (blue); dragon colour U+0xE18 (1 blue, 2 red, 3 black)
  *
  * Built without CRT: clang --target=i686-pc-windows-msvc, lld-link (see build.sh). */
-#define ROAR_VER "0.60"             /* in menu header and log; increase on every build */
+#define ROAR_VER "0.65"             /* in menu header and log; increase on every build */
 #define ROAR_DIR "roar_trainer-mod"  /* subfolder in InstallDir: roar.ini, roar.log, src */
 
 typedef unsigned long DWORD; typedef int BOOL; typedef void *HANDLE, *HMODULE, *HWND;
@@ -243,7 +243,7 @@ static const int cp_steps[] = { 1, 2, 5, 10, 25, 50, 100 };
 #define NCP 7
 static int g_en;   /* language: 0 = German, 1 = English */
 #define TR(de, en) (g_en ? (en) : (de))
-static struct { int key, visible, x, y, scale, pct, god, infres, fullcharge, instspell, stamina, nohunger, xpstep, cpstep, mspeed, townf, enstep, atkf, tab, foe, spn, spd, aimmode, aimrng, aimnear, aimang, aimmin, buff, bufpos, bufsz, resfix, bfreeze, debimm, reveal, bmult, cbuf, onehit, dmgm, rngm, splm, krad, fly, tfreeze, gsp, tdi; } cfg;
+static struct { int key, visible, x, y, scale, pct, god, infres, fullcharge, instspell, stamina, nohunger, xpstep, cpstep, mspeed, townf, enstep, atkf, tab, foe, spn, spd, aimmode, aimrng, aimnear, aimang, aimmin, buff, bufpos, bufsz, resfix, bfreeze, debimm, reveal, bmult, cbuf, onehit, dmgm, rngm, splm, krad, fly, tfreeze, gsp, tdi, nohlim, climb; } cfg;
 static const int buf_pct[] = { 60, 80, 100, 125, 150, 200 };
 #define NBS 6
 static const char *const buf_posn_l[2][6] = { { "RECHTS OBEN", "LINKS OBEN", "RECHTS MITTE", "LINKS MITTE", "RECHTS UNTEN", "LINKS UNTEN" },
@@ -259,10 +259,14 @@ static const int atk_f[] = { 10, 15, 20, 30, 50, 100 };   /* tenths */
 static const int fly_f[] = { 10, 15, 20, 30, 50, 75, 100, 150, 200 };   /* flight speed x (tenths), v0.52 up to x20 */
 #define NFL 9
 /* v0.58: time-of-day speed x (tenths), index 0 = STOP (frozen), 2 = x1 (game) */
-static const short tdf[] = { 0, 5, 10, 20, 30, 50, 100, 200, 500, 1000 };
-#define NTD 10
-/* v0.56: game speed in percent (index 0 = OFF, game decides) */
-static const short gsp_f[] = { 0, 10, 25, 50, 60, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200,
+static const short tdf[] = { 0, 5, 10, 20, 30, 50, 100, 200, 500, 1000, 2000, 5000, 10000 };   /* x0.1 units; v0.61: up to x1000 */
+#define NTD 13
+#define HLIM_MAX 5000.0f            /* v0.62: altitude limit when NO ALTITUDE LIMIT is on */
+static const int climb_f[] = { 10, 15, 20, 30, 50, 75, 100 };   /* v0.63: climb speed x (tenths) */
+#define NCL 7
+BYTE *roar_climb_u; float roar_climb_f = 1.0f;     /* v0.63: read by climb_stub (player unit, factor) */
+/* v0.56: game speed in percent (index 0 = OFF, game decides; v0.65: -1 = 0 % = frozen) */
+static const short gsp_f[] = { 0, -1, 10, 25, 50, 60, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200,
                                210, 220, 230, 240, 250, 275, 300, 350, 400, 450, 500, 600, 700, 800, 1000 };
 #define NGS ((int)(sizeof(gsp_f) / sizeof(gsp_f[0])))
 typedef struct { const char *name; int art; } FOE;   /* art: 2 civilian, 3 monster, 4 human */
@@ -344,7 +348,7 @@ static int ini_migrate(void)
         WritePrivateProfileStringA("Welt", "ZeitAnhalten", 0, g_ini); n++; }
     if (ini_has("Welt", "Spieltempo")) {
         int x = (int)GetPrivateProfileIntA("Welt", "Spieltempo", 0, g_ini);
-        if (!ini_has("Welt", "SpieltempoProzent") && x > 0 && x < NGS) ini_set("Welt", "SpieltempoProzent", gsp_f[x]);
+        if (!ini_has("Welt", "SpieltempoProzent") && x > 0 && x + 1 < NGS) ini_set("Welt", "SpieltempoProzent", gsp_f[x + 1]);   /* v0.65: gsp_f got the -1 step at index 1 */
         WritePrivateProfileStringA("Welt", "Spieltempo", 0, g_ini); n++; }
     for (i = 0; i < NSECMAP; i++) {
         const char *os = ini_secmap[i][0], *ns = ini_secmap[i][1]; int same = !lstrcmpiA(os, ns);
@@ -405,6 +409,8 @@ static void init_paths(void)
     cfg.instspell = ini_int("Cheats", "InstantSpells", 0);
     cfg.stamina = ini_int("Cheats", "MaxStamina", 0);
     cfg.nohunger = ini_int("Cheats", "NeverHungry", 0);
+    cfg.nohlim = ini_int("Cheats", "NoHeightLimit", 0);
+    cfg.climb = ini_int("Cheats", "ClimbSpeed", 0); if (cfg.climb < 0 || cfg.climb >= NCL) cfg.climb = 0;
     WritePrivateProfileStringA("Positionen", 0, 0, g_ini);   /* positions in memory only (old v3 section removed) */
     cfg.xpstep = ini_int("Cheats", "XpStep", 3); if (cfg.xpstep < 0 || cfg.xpstep >= NXP) cfg.xpstep = 3;
     cfg.cpstep = ini_int("Cheats", "PointsStep", 2); if (cfg.cpstep < 0 || cfg.cpstep >= NCP) cfg.cpstep = 2;
@@ -416,7 +422,7 @@ static void init_paths(void)
     if (cfg.tdi < 0 || cfg.tdi >= NTD) cfg.tdi = 2;
     cfg.tfreeze = cfg.tdi == 0;
     cfg.gsp = ini_int("World", "GameSpeedPercent", 0);   /* v0.57: percent, 0 = OFF */
-    if (cfg.gsp < 0 || cfg.gsp > 1000) cfg.gsp = 0;
+    if (cfg.gsp < -1 || cfg.gsp > 1000) cfg.gsp = 0;   /* v0.65: -1 = 0 % (frozen) */
     stats_load();
     cfg.foe = ini_int("Spawn", "Unit", 0); if (cfg.foe < 0 || cfg.foe >= NFOE) cfg.foe = 0;
     cfg.spn = ini_int("Spawn", "Count", 0); if (cfg.spn < 0 || cfg.spn >= NSN) cfg.spn = 0;
@@ -436,7 +442,7 @@ static void init_paths(void)
     cfg.bfreeze = ini_int("Combat", "FreezeBuffs", 0); cfg.debimm = ini_int("Combat", "DebuffImmune", 0); cfg.reveal = ini_int("Combat", "Reveal", 0);
     cfg.onehit = ini_int("Combat", "OneHit", 0); cfg.cbuf = ini_int("Combat", "Buff", 0);
 #define LDK(v, k, nmax) cfg.v = ini_int("Combat", k, 0); if (cfg.v < 0 || cfg.v >= nmax) cfg.v = 0;
-    LDK(bmult, "BuffDuration", 5) LDK(dmgm, "Damage", 6) LDK(rngm, "Range", 5) LDK(splm, "Area", 5) LDK(krad, "Radius", 5)
+    LDK(bmult, "BuffDuration", 5) LDK(dmgm, "Damage", 6) LDK(rngm, "Range", 10) LDK(splm, "Area", 10) LDK(krad, "Radius", 5)
 #undef LDK
     logw("roar.dll v" ROAR_VER " geladen");
 }
@@ -622,9 +628,33 @@ static void tick_extra(void)
         if (g_app && rd(g_app + 0x5C, 4) && (G = (BYTE *)P32(g_app, 0x5C)) && rd(G + 0x392C, 4) && rd(G + 0x45D8, 4)) {
             float ts = PF(G, 0x392C);
             if (ts > 0.01f && ts < 100.0f) {
-                if (cfg.gsp) { PF(G, 0x45D8) = (float)cfg.gsp / 100.0f / ts; held = 1; }
+                if (cfg.gsp) { PF(G, 0x45D8) = cfg.gsp < 0 ? 0.0f : (float)cfg.gsp / 100.0f / ts; held = 1; }   /* 0 = frozen like the game pause (0x4E60C3) */
                 else if (held) { PF(G, 0x45D8) = 1.0f / ts; held = 0; }   /* switched off -> 100 % */
             }
+        }
+    }
+    {   /* v0.62: altitude limit. U+0xE1C = max height above ground (from type descriptor +0x2C, never written at runtime);
+         * clamps at 0x417C51 (Q/A target U+0xE20), 0x4176B5 (climb brake), setters 0x415590/0x419980/0x419A20/0x41E100. */
+        static BYTE *hU; static float hbase;
+        if (g_U && rd(g_U + 0xE1C, 12)) {
+            float c = PF(g_U, 0xE1C);
+            if (g_U != hU) { hU = g_U; hbase = 0; }
+            if (cfg.nohlim) { if (c != HLIM_MAX) { char m[64]; hbase = c; PF(g_U, 0xE1C) = HLIM_MAX; wsprintfA(m, "Hoehe: Max %d -> %d", (int)c, (int)HLIM_MAX); logw(m); } }
+            else if (hbase > 0) {                               /* switched off: restore, pull the target back into range */
+                if (c == HLIM_MAX) PF(g_U, 0xE1C) = hbase;
+                if (PF(g_U, 0xE20) > hbase) PF(g_U, 0xE20) = hbase;
+                hbase = 0; }
+        }
+        {   /* v0.63: climb speed. U+0xE24 = climb acceleration (FlyClimb, added to F4C*k in 0x417746..0x4178A7); top vertical speed
+             * |U+0xF1C| <= F4C*0.277*C84 is raised by climb_stub (0x41785B/0x41791D) for the player only */
+            static BYTE *cU; static float cbase, clast; float f = (float)climb_f[cfg.climb] / 10.0f;
+            if (g_U && rd(g_U + 0xE24, 4)) {
+                float c = PF(g_U, 0xE24);
+                if (g_U != cU) { cU = g_U; cbase = clast = 0; }
+                if (cfg.climb) { if (c != clast) cbase = c; if (cbase > 0) { clast = cbase * f; PF(g_U, 0xE24) = clast; } }
+                else { if (clast != 0 && c == clast) PF(g_U, 0xE24) = cbase; clast = 0; }
+            }
+            roar_climb_f = f; roar_climb_u = cfg.climb ? g_U : 0;
         }
     }
     if (g_U != lastU) { lastU = g_U; base = lastw = 0; lastf = 0; }   /* flight speed: U+0xC84 factor (vmax = skill x 0.277 x factor) */
@@ -1257,6 +1287,26 @@ static void patch_reserve(void)
     VirtualProtect(p, 6, op, &op);
     logw("Reserve-Hook 0x4F11DE aktiv");
 }
+/* ---- v0.63: climb speed cap. 0x41785B / 0x41791D "fmul dword [esi+0xC84]" (cap = F4C*0.277*C84 for |U+0xF1C|, all flying units)
+   -> call climb_stub + nop: original multiply, then x roar_climb_f when esi is the player unit ---- */
+__attribute__((naked)) static void climb_stub(void)
+{
+    __asm__ volatile("fmuls 0xc84(%esi)\n\tcmpl _roar_climb_u, %esi\n\tjne 1f\n\tfmuls _roar_climb_f\n1:\n\tret");
+}
+static void patch_climb(void)
+{
+    static const BYTE orig[6] = { 0xD8, 0x8E, 0x84, 0x0C, 0x00, 0x00 };
+    static BYTE *const at[2] = { (BYTE *)0x41785B, (BYTE *)0x41791D };
+    DWORD op; int i, k;
+    for (k = 0; k < 2; k++) for (i = 0; i < 6; i++) if (at[k][i] != orig[i]) { logw("Steig-Hook: Bytes passen nicht"); return; }
+    for (k = 0; k < 2; k++) {
+        BYTE *p = at[k];
+        VirtualProtect(p, 6, 0x40, &op);
+        p[0] = 0xE8; *(int *)(p + 1) = (int)((BYTE *)climb_stub - (p + 5)); p[5] = 0x90;
+        VirtualProtect(p, 6, op, &op);
+    }
+    logw("Steig-Hook 0x41785B/0x41791D aktiv");
+}
 static int g_sptab = -1, g_sppage; static int g_req_spell_tab = -1, g_req_spell_idx, g_req_spell_del;
 static void spell_menu(int x0, int py, int w, int ph)
 {
@@ -1382,9 +1432,12 @@ static void tab_player(int x, int y, int w, int ingame)
     TOG(TR("GODMODE (HP UNENDLICH)", "GOD MODE (INFINITE HP)"), god, "Godmode")
     TOG(TR("MAX. AUSDAUER", "MAX. STAMINA"), stamina, "MaxStamina")
     TOG(TR("NIEMALS HUNGRIG", "NEVER HUNGRY"), nohunger, "NeverHungry")
+    TOG(TR("HOEHE UNBEGRENZT", "NO ALTITUDE LIMIT"), nohlim, "NoHeightLimit")
 #undef TOG
     wsprintfA(l, TR("FLUGGESCHWINDIGKEIT: x%d.%d", "FLIGHT SPEED: x%d.%d"), fly_f[cfg.fly] / 10, fly_f[cfg.fly] % 10); text(x, y, l, cfg.fly ? 0xFFFFFFFF : 0xFFA0A0A0);
     cfg.fly = slider(524288, x + w * 11 / 20, y + 3 * s, w - w * 11 / 20 - 6 * s, NFL, cfg.fly); y += lh + 4 * s;
+    wsprintfA(l, TR("STEIGTEMPO: x%d.%d", "CLIMB SPEED: x%d.%d"), climb_f[cfg.climb] / 10, climb_f[cfg.climb] % 10); text(x, y, l, cfg.climb ? 0xFFFFFFFF : 0xFFA0A0A0);
+    cfg.climb = slider(4194304, x + w * 11 / 20, y + 3 * s, w - w * 11 / 20 - 6 * s, NCL, cfg.climb); y += lh + 4 * s;
     y += 4 * s;
     sect(x, &y, w, TR("ERFAHRUNG", "EXPERIENCE"));
     fmt_num(a, xp_steps[cfg.xpstep]);
@@ -1576,8 +1629,8 @@ static const int dmg_mul[] = { 1, 2, 3, 5, 10, 25 };
 #define NDM 6
 static const int k_rad[] = { 50, 100, 200, 400, 800 };
 #define NKR 5
-static const int rng_mul[] = { 10, 15, 20, 30, 50 };   /* tenths */
-#define NRM 5
+static const int rng_mul[] = { 10, 15, 20, 30, 50, 75, 100, 200, 500, 1000 };   /* tenths; v0.64 up to x100 */
+#define NRM 10                       /* keep in sync with LDK(rngm/splm) in load_cfg */
 static const char *const self_buffs[] = { "Aim", "Rage", "Infuriate", "Mirror", "Super Mirror", "EarthSkin", "Fire Shield",
     "DeathSkin", "AddBlackSkin", "Force of Regeneration", "Spirits of wind", "Hast", "Invisibility", "ExtendedInvisibility",
     "AdvancedInvisibility", "InvisibilityHunter", "Immune to Disaster", "HeavenDefense", "DetectMonsters", "DetectLairs", "DetectMission" };
@@ -1937,9 +1990,11 @@ static void tab_fight(int x, int y, int w)
     n = toggle(x, y, w, TR("ONE-HIT-KILL (EIGENE ANGRIFFE)", "ONE HIT KILL (OWN ATTACKS)"), cfg.onehit); if (n != cfg.onehit) { cfg.onehit = n; ini_set("Combat", "OneHit", n); } y += lh + 3 * s;
     wsprintfA(l, TR("SCHADEN: x%d", "DAMAGE: x%d"), dmg_mul[cfg.dmgm]); text(x, y, l, cfg.dmgm ? 0xFFFFFFFF : 0xFFA0A0A0);
     cfg.dmgm = slider(16384, sx, y + 3 * s, sw, NDM, cfg.dmgm); y += lh + 4 * s;
-    wsprintfA(l, TR("ZAUBER-REICHWEITE: x%d.%d", "SPELL RANGE: x%d.%d"), rng_mul[cfg.rngm] / 10, rng_mul[cfg.rngm] % 10); text(x, y, l, cfg.rngm ? 0xFFFFFFFF : 0xFFA0A0A0);
+    if (rng_mul[cfg.rngm] % 10) wsprintfA(l, TR("ZAUBER-REICHWEITE: x%d.%d", "SPELL RANGE: x%d.%d"), rng_mul[cfg.rngm] / 10, rng_mul[cfg.rngm] % 10);
+    else wsprintfA(l, TR("ZAUBER-REICHWEITE: x%d", "SPELL RANGE: x%d"), rng_mul[cfg.rngm] / 10); text(x, y, l, cfg.rngm ? 0xFFFFFFFF : 0xFFA0A0A0);
     cfg.rngm = slider(32768, sx, y + 3 * s, sw, NRM, cfg.rngm); y += lh + 4 * s;
-    wsprintfA(l, TR("FLAECHENRADIUS: x%d.%d", "SPLASH RADIUS: x%d.%d"), rng_mul[cfg.splm] / 10, rng_mul[cfg.splm] % 10); text(x, y, l, cfg.splm ? 0xFFFFFFFF : 0xFFA0A0A0);
+    if (rng_mul[cfg.splm] % 10) wsprintfA(l, TR("FLAECHENRADIUS: x%d.%d", "SPLASH RADIUS: x%d.%d"), rng_mul[cfg.splm] / 10, rng_mul[cfg.splm] % 10);
+    else wsprintfA(l, TR("FLAECHENRADIUS: x%d", "SPLASH RADIUS: x%d"), rng_mul[cfg.splm] / 10); text(x, y, l, cfg.splm ? 0xFFFFFFFF : 0xFFA0A0A0);
     cfg.splm = slider(65536, sx, y + 3 * s, sw, NRM, cfg.splm);
 }
 /* v45: tab BUFFS = own buffs + buff display */
@@ -2097,16 +2152,17 @@ static void tab_world(int x, int y, int w, int ingame)
     {   /* v0.56: game speed, one row (tab has a fixed height); overrides the game keys +/- unless OFF */
         /* v0.57: cfg.gsp = percent (0 = OFF, 1..1000). Slider snaps to gsp_f, buttons -10/-1/+1/+10 */
         int bw = 3 * 6 * s + 4 * s, tw = 15 * 6 * s, n0 = cfg.gsp, i, idx = 0, ni, bx = x + w - 4 * bw - 6 * s;
-        if (cfg.gsp) wsprintfA(l, TR("TEMPO %d %%", "SPEED %d %%"), cfg.gsp); else scpy(l, TR("TEMPO: SPIEL", "SPEED: GAME"));
+        if (cfg.gsp < 0) scpy(l, TR("TEMPO 0 % STOP", "SPEED 0 % FROZEN")); else if (cfg.gsp) wsprintfA(l, TR("TEMPO %d %%", "SPEED %d %%"), cfg.gsp); else scpy(l, TR("TEMPO: SPIEL", "SPEED: GAME"));
         text(x, y + 2 * s, l, cfg.gsp ? 0xFFFFFFFF : 0xFFA0A0A0);
         for (i = 1; i < NGS; i++) if (gsp_f[i] <= cfg.gsp) idx = i;                    /* nearest step below */
         if (idx < NGS - 1 && cfg.gsp - gsp_f[idx] > gsp_f[idx + 1] - cfg.gsp) idx++;
+        if (!cfg.gsp) idx = 0;                                                         /* v0.65: OFF is not the -1 step */
         ni = slider(1048576, x + tw, y + 3 * s, bx - x - tw - 8 * s, NGS, idx);
         if (ni != idx) cfg.gsp = gsp_f[ni];
-        if (button(bx, y, bw, lh, "--", cfg.gsp > 0))              { cfg.gsp -= 10; if (cfg.gsp < 0) cfg.gsp = 0; }
-        if (button(bx + bw + 2 * s, y, bw, lh, "-", cfg.gsp > 0))  cfg.gsp--;
-        if (button(bx + 2 * (bw + 2 * s), y, bw, lh, "+", cfg.gsp < 1000))  cfg.gsp++;
-        if (button(bx + 3 * (bw + 2 * s), y, bw, lh, "++", cfg.gsp < 1000)) { cfg.gsp += 10; if (cfg.gsp > 1000) cfg.gsp = 1000; }
+        if (button(bx, y, bw, lh, "--", cfg.gsp > 0))              { cfg.gsp -= 10; if (cfg.gsp < 1) cfg.gsp = -1; }   /* v0.65: down to 0 % (frozen), OFF only via slider */
+        if (button(bx + bw + 2 * s, y, bw, lh, "-", cfg.gsp > 0))  { cfg.gsp--; if (cfg.gsp < 1) cfg.gsp = -1; }
+        if (button(bx + 2 * (bw + 2 * s), y, bw, lh, "+", cfg.gsp < 1000))  { cfg.gsp = cfg.gsp < 0 ? 1 : cfg.gsp + 1; }
+        if (button(bx + 3 * (bw + 2 * s), y, bw, lh, "++", cfg.gsp < 1000)) { cfg.gsp = cfg.gsp < 0 ? 10 : cfg.gsp + 10; if (cfg.gsp > 1000) cfg.gsp = 1000; }
         if (cfg.gsp != n0) ini_set("World", "GameSpeedPercent", cfg.gsp);
         y += lh + 8 * s;
     }
@@ -2187,6 +2243,8 @@ static const struct { int *v; const char *sec, *key; int nmax; } prof_f[] = {   
     { &cfg.bmult, "Combat", "BuffDuration", NBM }, { &cfg.onehit, "Combat", "OneHit", 0 }, { &cfg.dmgm, "Combat", "Damage", NDM },
     { &cfg.rngm, "Combat", "Range", NRM }, { &cfg.splm, "Combat", "Area", NRM },
     { &cfg.fly, "Cheats", "FlightSpeed", NFL },
+    { &cfg.nohlim, "Cheats", "NoHeightLimit", 0 },
+    { &cfg.climb, "Cheats", "ClimbSpeed", NCL },
 };
 #define NPF ((int)(sizeof(prof_f) / sizeof(prof_f[0])))
 static void prof_name(int k, char *out)
@@ -2269,14 +2327,14 @@ static void tab_extra(int x, int y, int w, int ingame)
 #define NTABS 9
 static void ui(void)
 {
-    char l[96]; int s = g_s, pad = 5 * s, lh = 10 * s, w = 58 * 6 * s + 2 * pad, cw = w - 2 * pad, hh = lh + 2 * pad, h, x0, y0, y, yc, ch, xa, t, ingame, dragw;
+    char l[96]; int s = g_s, pad = 5 * s, lh = 10 * s, w = 64 * 6 * s + 2 * pad, cw = w - 2 * pad, hh = lh + 2 * pad, th = lh + 4 * s, h, x0, y0, y, yc, ch, xa, t, ingame, dragw;
     static int prevbtn, dragdx, dragdy, prevtab;
     static const char *const tabl[2][NTABS] = { { "DRACHE", "KAMPF", "ZIEL", "BUFFS", "WELT", "GEGNER", "ZAUBER", "TASTEN", "EXTRA" }, { "DRAGON", "COMBAT", "TARGET", "BUFFS", "WORLD", "SPAWN", "SPELLS", "KEYS", "EXTRA" } };
     const char *const *tabs = tabl[g_en];
     g_click = g_mousemode && g_btn && !prevbtn && !g_drag; prevbtn = g_btn;
     ingame = g_U != 0;
     ch = 34 * lh;                                   /* content height (fixed, same for all tabs) */
-    h = hh + 3 * s + (lh + 2 * s) + 6 * s + ch + 4 * s + lh + pad;
+    h = hh + 3 * s + th + 6 * s + ch + 4 * s + lh + pad;
 
     x0 = cfg.x < 0 ? 10 * s : cfg.x;
     y0 = cfg.y < 0 ? g_uh / 8 : cfg.y;
@@ -2306,14 +2364,19 @@ static void ui(void)
 
     /* tabs */
     if (cfg.tab < 0 || cfg.tab > NTABS) cfg.tab = 0;
-    for (t = 0; t < NTABS; t++) {
-        int tw = (cw - (NTABS - 1) * 2 * s) / NTABS, tx = xa + t * (tw + 2 * s), over = hit(tx, y, tw, lh + 2 * s);
-        rect((float)tx, (float)y, (float)tw, (float)(lh + 2 * s), t == cfg.tab ? 0xF0A05A20 : over ? 0xC0604020 : 0xA0302010);
-        text(tx + (tw - slen(tabs[t]) * 6 * s) / 2, y + (lh + 2 * s - 7 * s) / 2, tabs[t], t == cfg.tab ? 0xFFFFFFFF : 0xFFFFE0A0);
+    {   /* v0.63: menu 64 chars wide, tab width follows the label, gap 6 px */
+      int gap = 6 * s, nch = 0, extra, tx = xa;
+      for (t = 0; t < NTABS; t++) nch += slen(tabs[t]);
+      extra = cw - (NTABS - 1) * gap - nch * 6 * s;
+      for (t = 0; t < NTABS; t++) {
+        int tw = slen(tabs[t]) * 6 * s + (t == NTABS - 1 ? xa + cw - tx - slen(tabs[t]) * 6 * s : extra / NTABS), over = hit(tx, y, tw, th);
+        rect((float)tx, (float)y, (float)tw, (float)th, t == cfg.tab ? 0xF0A05A20 : over ? 0xC0604020 : 0xA0302010);
+        text(tx + (tw - slen(tabs[t]) * 6 * s) / 2, y + (th - 7 * s) / 2, tabs[t], t == cfg.tab ? 0xFFFFFFFF : 0xFFFFE0A0);
         if (over && g_click && t != cfg.tab) { cfg.tab = t; ini_set("Overlay", "Tab", t); if (t != 7) g_capture = -1; }
-    }
-    rect((float)xa, (float)(y + lh + 2 * s), (float)cw, (float)s, 0xFFA05A20);
-    yc = y + lh + 2 * s + 6 * s;
+        tx += tw + gap;
+      } }
+    rect((float)xa, (float)(y + th), (float)cw, (float)s, 0xFFA05A20);
+    yc = y + th + 6 * s;
 
     switch (cfg.tab) {
     case 0: tab_player(xa, yc, cw, ingame); break;
@@ -2353,6 +2416,7 @@ static void ui(void)
         if (g_save & 65536) ini_set("Combat", "Area", cfg.splm);
         if (g_save & 131072) ini_set("Combat", "Radius", cfg.krad);
         if (g_save & 524288) ini_set("Cheats", "FlightSpeed", cfg.fly);
+        if (g_save & 4194304) ini_set("Cheats", "ClimbSpeed", cfg.climb);
         if (g_drag == 64) { cfg.x = x0; cfg.y = y0; ini_set("Overlay", "X", x0); ini_set("Overlay", "Y", y0); }
         g_save = 0; g_drag = 0;
     }
@@ -2634,6 +2698,6 @@ static void hook_iat(void)
 BOOL WINAPI DllMain(HMODULE h, DWORD reason, void *r)
 {
     (void)r;
-    if (reason == 1) { g_self = h; init_paths(); hook_iat(); hook_iat_di(); patch_energy(); patch_aim(); patch_reserve(); patch_dmg(); patch_kills(); }
+    if (reason == 1) { g_self = h; init_paths(); hook_iat(); hook_iat_di(); patch_energy(); patch_aim(); patch_reserve(); patch_climb(); patch_dmg(); patch_kills(); }
     return 1;
 }
