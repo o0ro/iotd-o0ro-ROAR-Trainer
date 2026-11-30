@@ -13,10 +13,10 @@ In-game trainer for **The I of the Dragon** (`roar.dll`). Press **Page Up** to o
 
 ## Requirements
 - **The I of the Dragon – English Steam version.** Other versions are not supported.
-- **[o0ro Modpatcher](https://github.com/o0ro?tab=repositories) – required for installation.** It patches the game EXE so the mod is loaded.
+- **[o0ro Modpatcher](https://github.com/o0ro/The-I-of-the-Dragon---o0ro-Modpatcher) – required for installation.** It patches the game EXE so the mod is loaded.
 
 ## Installation
-1. Copy `roar.dll` (from the Releases) into the game folder.
+1. Extract the release ZIP (`roar.dll`) into the game folder.
 2. Run the **o0ro Modpatcher** and enable **Roar Trainer** (it makes the game load `roar.dll` instead of `DSOUND.dll`).
 3. On the first start the trainer creates the folder `roar_trainer-mod` with `roar.ini` (settings) and `roar.log`.
 
