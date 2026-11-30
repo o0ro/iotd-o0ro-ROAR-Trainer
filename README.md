@@ -2,6 +2,14 @@
 
 In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and spell cheats, auto target, buff control, travel and teleport, time of day and game speed, enemy spawner, key mapper and profiles. Press **Page Up** in game to open the trainer (key can be changed).
 
+![ROAR Trainer](screenshots/banner.jpg)
+
+## Contents
+- [Requirements](#requirements) · [Installation](#installation) · [Usage](#usage)
+- [Functions](#functions): [DRAGON](#dragon) · [COMBAT](#combat) · [TARGET](#target) · [BUFFS](#buffs) · [WORLD](#world) · [SPAWN](#spawn) · [SPELLS](#spells) · [KEYS](#keys) · [EXTRA](#extra) · [Debug page](#debug-page-dbg)
+- [Files](#files) · [Settings](#settings-roarini) · [How it is loaded](#how-it-is-loaded)
+- [Build](#build) · [Changelog](#changelog) · [License](#license)
+
 ## Requirements
 - **The I of the Dragon – English Steam version.** Other versions are not supported.
 - **[o0ro Modpatcher](https://github.com/o0ro/iotd-o0ro-Modpatcher) – required for installation.** It patches the game EXE so the mod is loaded.
@@ -37,6 +45,9 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Crystals | Add red, green or blue crystals, +1 or fill up |
 | Spell slot | Add a spell slot (up to the maximum of 12) |
 
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_dragon.png" width="500" alt="DRAGON tab"></p>
+
+
 ### COMBAT
 | Function | Description |
 |---|---|
@@ -49,6 +60,9 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Spell range | ×1 – ×100 |
 | Splash radius | ×1 – ×100 |
 
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_combat.png" width="500" alt="COMBAT tab"></p>
+
+
 ### TARGET
 | Function | Description |
 |---|---|
@@ -56,6 +70,9 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Range, near radius, view angle, min. distance | Fine-tune which enemies the auto target picks (or leave at game default) |
 | Current target | Name, HP and distance; **kill**, **freeze** or **convert** it |
 | Area | Kill or freeze all enemies in a radius around the dragon (civilians are spared) |
+
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_target.png" width="500" alt="TARGET tab"></p>
+
 
 ### BUFFS
 | Function | Description |
@@ -66,6 +83,13 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Dispel debuffs | Removes all negative effects now |
 | Cast buff | Cast any buff on your dragon |
 | Buff display | Shows the remaining time of your buffs in game; position and size adjustable |
+
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_buff-01-display.png" width="700" alt="BUFFS tab with buff display"></p>
+
+| Buff display in game (middle left) |
+|---|
+| ![](screenshots/iotd_trainer_menu_tab_buff-02-display.jpg) |
+
 
 ### WORLD
 | Function | Description |
@@ -79,6 +103,9 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Game speed | 0 % (frozen, like pause) – 1000 % in 1 % steps |
 | Town | Level and energy of the town in this level: fill energy, upgrade, downgrade, give energy, soul energy multiplier on delivery |
 
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_world.png" width="500" alt="WORLD tab"></p>
+
+
 ### SPAWN
 | Function | Description |
 |---|---|
@@ -86,11 +113,41 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Count, distance | How many and how far from the dragon |
 | Spawn | Units appear in a ring around the dragon |
 
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_spawn-01.png" width="500" alt="SPAWN tab"></p>
+
+<details>
+<summary>Unit list: pages 2 and 3</summary>
+
+| | |
+|---|---|
+| ![](screenshots/iotd_trainer_menu_tab_spawn-02.png) | ![](screenshots/iotd_trainer_menu_tab_spawn-03.png) |
+
+</details>
+
+
 ### SPELLS
 | Function | Description |
 |---|---|
 | Spell lists | Give (+) or remove (−) spells: red, blue, black, enemy and other spells (the last two are experimental) |
 | Reserve frames | Prevents extra empty spell frames in the reserve |
+
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_spells-red-01.png" width="500" alt="SPELLS tab, red dragon"></p>
+
+<details>
+<summary>All spell lists: red · blue · black · enemy · other</summary>
+
+| | |
+|---|---|
+| ![](screenshots/iotd_trainer_menu_tab_spells-red-01.png) | ![](screenshots/iotd_trainer_menu_tab_spells-red-02.png) |
+| ![](screenshots/iotd_trainer_menu_tab_spells-red-03.png) | ![](screenshots/iotd_trainer_menu_tab_spells-blue-01.png) |
+| ![](screenshots/iotd_trainer_menu_tab_spells-blue-02.png) | ![](screenshots/iotd_trainer_menu_tab_spells-blue-03.png) |
+| ![](screenshots/iotd_trainer_menu_tab_spells-blue-04.png) | ![](screenshots/iotd_trainer_menu_tab_spells-black-01.png) |
+| ![](screenshots/iotd_trainer_menu_tab_spells-black-02.png) | ![](screenshots/iotd_trainer_menu_tab_spells-black-03.png) |
+| ![](screenshots/iotd_trainer_menu_tab_spells-enemy-01.png) | ![](screenshots/iotd_trainer_menu_tab_spells-enemy-02.png) |
+| ![](screenshots/iotd_trainer_menu_tab_spells-other-01.png) |  |
+
+</details>
+
 
 ### KEYS
 | Function | Description |
@@ -99,14 +156,23 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Key mapper | Remap spell and weapon keys; a key that is already in use gets swapped. Reset single keys or all |
 | Repair controls | Restores the game's default key bindings |
 
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_keys.png" width="500" alt="KEYS tab"></p>
+
+
 ### EXTRA
 | Function | Description |
 |---|---|
 | Profiles 1–4 | Save and load combinations of switches and sliders. Names can be set in `roar.ini` (`[Profile1..4] Name=`) |
 | Statistics | Kills by the dragon, souls delivered, soul energy and play time – per session and total; reset button |
 
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_extra.png" width="500" alt="EXTRA tab"></p>
+
+
 ### Debug page (DBG)
 Detailed log in `roar.log` (targets, combat, effects, keys, spawn, spells) and DirectSound timing. Off by default; version, hooks and errors are always logged.
+
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_debug.png" width="500" alt="Debug page"></p>
+
 
 ## Files
 | File | Purpose |
