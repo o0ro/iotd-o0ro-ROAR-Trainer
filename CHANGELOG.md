@@ -1,0 +1,85 @@
+# Changelog – ROAR Trainer (roar.dll)
+
+All notable changes. Newest first. Version numbers before 0.45 were plain build numbers (v1–v44).
+
+## 0.59 – 2026-11-30
+- roar.ini uses English section and key names (e.g. `[World] DaySpeed`, `[Combat] Damage`, `[Profile1]`). Existing German entries from older versions are taken over automatically on the first start and then removed.
+- All source code comments are in English.
+
+## 0.58 – 2026-11-27
+- WORLD: time-of-day speed slider (STOP, x0.5, x1, x2, x3, x5, x10, x20, x50, x100) replaces the FREEZE switch. Jumps of 1 hour or more (e.g. "set time") are not scaled.
+- INI: `[World] DaySpeed` (index). An old freeze setting is taken over as STOP.
+
+## 0.57 – 2026-11-27
+- WORLD: game speed adjustable in 1 % steps (1–1000 %), buttons `--` `-` `+` `++` (±10 / ±1); the slider snaps to preset steps.
+- INI: `[World] GameSpeedPercent` (the old index value is converted).
+
+## 0.56 – 2026-11-27
+- WORLD: game speed OFF / 10–1000 %. Overrides the game's own +/- speed keys while not OFF. The value is also stored in savegames.
+
+## 0.55 – 2026-11-27
+- Free camera moved to the graphics mod (dragon_gfx) and removed from the trainer.
+
+## 0.54 – 2026-11-27
+- Free camera: left/right fixed, mouse look via the camera angles, movement in view direction.
+
+## 0.53 – 2026-11-27
+- EXTRA: free camera (own key, default Page Down): WASD/QE/mouse, Shift ×4, mouse wheel = speed; game input blocked while active.
+
+## 0.52 – 2026-11-26
+- DRAGON: flight speed up to ×20 (×1 / 1.5 / 2 / 3 / 5 / 7.5 / 10 / 15 / 20).
+
+## 0.51 – 2026-11-26
+- New tab EXTRA: profiles 1–4 (save/load cheat combinations, renamable) and statistics (kills, souls, soul energy, play time; session and total).
+- WORLD: travel to another area, time of day (set / freeze).
+- DRAGON: flight speed factor.
+
+## 0.50 – 2026-11-26
+- Debug page (header button DBG): detail log and DirectSound timing, both off by default.
+
+## 0.49 – 2026-11-26
+- Town: DOWNGRADE button (level −1, buildings are synchronised, energy set to the start of the new level).
+
+## 0.46 – 0.48 – 2026-11-26
+- KEYS: the key that opens the trainer can be changed (ESC cancels); footer shows the current key.
+- WORLD: section renamed to "Detection buffs (monsters, lairs, mission)" with ALWAYS ON / CAST NOW.
+- Remaining German-only text translated.
+
+## 0.45 – 2026-11-26
+- Menu reorganised into 8 tabs: DRAGON, COMBAT, TARGET, BUFFS, WORLD, SPAWN, SPELLS, KEYS.
+
+## v40 – v44 – 2026-11-26
+- Kill / freeze enemies in a radius around the player; convert target the game's own way (fixes a crash in v40).
+- Buff display: one line per effect, known spell combinations merged, columns when the list gets long.
+- WORLD: current quest text and target area(s), shown green when you are there.
+- Performance: memory checks are cached, mission scan only every 2 s (fixes ~100 ms stutter every second).
+
+## v31 – v39 – 2026-11-26
+- Mission targets with teleport: from the game's DetectMission markers and active script events (all areas).
+- Several fixes for mission target detection (dead/alive check) and a crash when playing as Hunter.
+- "Reveal map" button (DetectMission / DetectLairs / DetectMonsters).
+
+## v29 – v30 – 2026-11-25 / 26
+- New tab COMBAT: damage ×, one-hit, range and area ×, kill / freeze / convert target; buffs: freeze, duration ×, debuff immunity, dispel, cast buff.
+- Fix: range/area multipliers now apply to the spell objects.
+
+## v24 – v28 – 2026-11-25
+- Buff display (name and remaining time of active effects).
+- Reserve frames for spell slots.
+- English language (DE/EN switch).
+
+## v20 – v23 – 2026-11-25
+- Menu with tabs and zoom.
+- Spawn enemies (unit type, count, distance; ring around the dragon).
+- Auto target adjustable (mode, range, near radius, angle, minimum distance).
+- DirectSound timing measurement (diagnostics for the graphics mod).
+
+## v17 – v19 – 2026-11-24
+- Town upgrade and town energy button; soul energy factor.
+- Spell / attack speed (works like the Rage spell).
+
+## v1 – v16 – 2026-11-23 / 24
+- First version: roar.dll is loaded instead of DSOUND.dll and draws an in-game overlay (Page Up).
+- Godmode, infinite firepower, full charge, XP and skill points, crystals.
+- Saved positions (memory only), instant spells, max. stamina, never hungry, view direction, spell list add/remove.
+- Keymapper for spells and weapons 1–3 (DirectInput action mapping), "repair controls" for broken saved key maps.
