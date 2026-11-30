@@ -125,6 +125,58 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 </details>
 
 
+**Unit list** – all units that can be spawned:
+
+<details>
+<summary>All units (42)</summary>
+
+| Unit | Type |
+|---|---|
+| Earther | Monster |
+| EartherSum | Monster |
+| BigEarther | Monster |
+| Bug | Monster |
+| BugGreen | Monster |
+| BigBug | Monster |
+| Twoheader | Monster |
+| TwoheaderBig | Monster |
+| Zerborg | Monster |
+| Pluchido | Monster |
+| Chikus | Monster |
+| Chikusum | Monster |
+| SmallSnatcher | Monster |
+| Snatcher | Monster |
+| Amfibrahiy | Monster |
+| BioHelekopter | Monster |
+| Ganglin | Monster |
+| SinisterWing | Monster |
+| Creeper | Monster |
+| Meduza | Monster |
+| Stardrud | Monster |
+| Silemakh (Skarborr, final boss) | Monster |
+| Trixxter | Monster |
+| Yackurd | Monster |
+| Guarno | Monster |
+| Elefantom | Monster |
+| Zombi | Monster |
+| Shaman | Monster |
+| Rider | Monster |
+| CrossBow | Monster |
+| Swordsman | Monster |
+| Flail | Monster |
+| Dual | Monster |
+| EvilKing | Monster |
+| Bullito | Civilian |
+| Tineelopes | Civilian |
+| Snail | Civilian |
+| WildRoadRunner | Civilian |
+| Knight | Human |
+| BigKnight | Human |
+| Archer | Human |
+| Malorik | Human |
+
+</details>
+
 ### SPELLS
 | Function | Description |
 |---|---|
@@ -148,6 +200,304 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 
 </details>
 
+
+**Spell list** – all spells per list with the required level (– = no level):
+
+<details>
+<summary>Red dragon (61)</summary>
+
+| Spell | Level |
+|---|---|
+| Fear | 1 |
+| MinorCure | 1 |
+| Raise geysers | 1 |
+| Freeze | 2 |
+| Ridge | 2 |
+| Dispel | 3 |
+| Raise Zombie | 3 |
+| PowerArrow | 4 |
+| Pyro Blast | 4 |
+| Crater | 5 |
+| Loss of Aim | 5 |
+| Fog Cloud | 6 |
+| Invisibility | 6 |
+| Summon Giant Insect | 6 |
+| Blind | 8 |
+| Hound | 8 |
+| PoisonTrail | 8 |
+| Spirits of wind | 9 |
+| Wasteland | 9 |
+| Create Fire | 10 |
+| Cure | 10 |
+| FireStoneTumbaUmba | 10 |
+| Summon Sinisterwing | 10 |
+| InstantReturn | 11 |
+| Raise Dead | 11 |
+| Convert | 12 |
+| FireStar | 12 |
+| Slow | 12 |
+| StoneStrike | 13 |
+| Force of Regeneration | 14 |
+| Canyon | 15 |
+| Raise Several Zombies | 15 |
+| FireBall | 16 |
+| Mirror | 17 |
+| Meteor | 18 |
+| Teleport | 18 |
+| BigCrater | 19 |
+| Aim | 20 |
+| MajorCure | 20 |
+| Summon Swarm | 20 |
+| Knock | 21 |
+| MassFreeze | 22 |
+| Slow Death | 22 |
+| Volcano | 22 |
+| BigFireBall | 24 |
+| Summon Dark Star | 25 |
+| FireRain | 26 |
+| PoisonNova | 27 |
+| AdvancedInvisibility | 28 |
+| FireSpectre | 28 |
+| MagicStone | 29 |
+| Rage | 30 |
+| Rise | 30 |
+| AdvancedConvert | 32 |
+| Invade | 33 |
+| Column | 34 |
+| Super Mirror | 34 |
+| SummonEarthElemental | 35 |
+| Heaven Rage | 38 |
+| FireBlast | – |
+| FireBreath | – |
+
+</details>
+
+<details>
+<summary>Blue dragon (73)</summary>
+
+| Spell | Level |
+|---|---|
+| EnergeticMissile | 1 |
+| Fear | 1 |
+| MinorCure | 1 |
+| Freeze | 2 |
+| Dispel | 3 |
+| Raise Zombie | 3 |
+| Aid | 4 |
+| PowerArrow | 4 |
+| Pyro Blast | 4 |
+| Crater | 5 |
+| Loss of Aim | 5 |
+| Fog Cloud | 6 |
+| Invisibility | 6 |
+| Summon Giant Insect | 6 |
+| Lump of ice | 7 |
+| Blind | 8 |
+| Hound | 8 |
+| PoisonTrail | 8 |
+| Spirits of wind | 9 |
+| Wasteland | 9 |
+| AddBlackSkin | 10 |
+| Create Fire | 10 |
+| Cure | 10 |
+| DemolitionSphere | 10 |
+| FireStoneTumbaUmba | 10 |
+| Summon Sinisterwing | 10 |
+| InstantReturn | 11 |
+| Raise Dead | 11 |
+| Convert | 12 |
+| FireStar | 12 |
+| Slow | 12 |
+| StoneStrike | 13 |
+| Force of Regeneration | 14 |
+| LightingBreath | 14 |
+| Canyon | 15 |
+| ExtendedInvisibility | 15 |
+| Raise Several Zombies | 15 |
+| FireBall | 16 |
+| Strength of Wing | 16 |
+| Hast | 17 |
+| Mirror | 17 |
+| Meteor | 18 |
+| QuickStar | 18 |
+| Teleport | 18 |
+| BigCrater | 19 |
+| HeavenDefense | 19 |
+| Aim | 20 |
+| MajorCure | 20 |
+| Summon Swarm | 20 |
+| Blink | 21 |
+| Knock | 21 |
+| MassFreeze | 22 |
+| Slow Death | 22 |
+| Volcano | 22 |
+| BigFireBall | 24 |
+| WarSphere | 24 |
+| LightningStorm | 25 |
+| Summon Dark Star | 25 |
+| FireRain | 26 |
+| PoisonNova | 27 |
+| AdvancedInvisibility | 28 |
+| FireSpectre | 28 |
+| MagicStone | 29 |
+| Rage | 30 |
+| Rise | 30 |
+| ExtendedBlink | 31 |
+| AdvancedConvert | 32 |
+| Invade | 33 |
+| Super Mirror | 34 |
+| SummonEarthElemental | 35 |
+| Infuriate | 37 |
+| UltimateWarSphere | 37 |
+| BlueDragonBreath | – |
+
+</details>
+
+<details>
+<summary>Black dragon (64)</summary>
+
+| Spell | Level |
+|---|---|
+| Fear | 1 |
+| MinorCure | 1 |
+| Freeze | 2 |
+| Ravine | 2 |
+| Dispel | 3 |
+| Raise Zombie | 3 |
+| Aid | 4 |
+| PowerArrow | 4 |
+| Pyro Blast | 4 |
+| Crater | 5 |
+| Loss of Aim | 5 |
+| Fog Cloud | 6 |
+| Invisibility | 6 |
+| Summon Giant Insect | 6 |
+| EarthSkin | 7 |
+| Blind | 8 |
+| Hound | 8 |
+| PoisonTrail | 8 |
+| Spirits of wind | 9 |
+| Wasteland | 9 |
+| AddBlackSkin | 10 |
+| Create Fire | 10 |
+| Cure | 10 |
+| FireStoneTumbaUmba | 10 |
+| Summon Sinisterwing | 10 |
+| InstantReturn | 11 |
+| Raise Dead | 11 |
+| Convert | 12 |
+| FireStar | 12 |
+| Slow | 12 |
+| StoneStrike | 13 |
+| Force of Regeneration | 14 |
+| Canyon | 15 |
+| Raise Several Zombies | 15 |
+| FireBall | 16 |
+| Hast | 17 |
+| Mirror | 17 |
+| Meteor | 18 |
+| Teleport | 18 |
+| BigCrater | 19 |
+| Aim | 20 |
+| MajorCure | 20 |
+| Summon Swarm | 20 |
+| Knock | 21 |
+| MassFreeze | 22 |
+| Slow Death | 22 |
+| Volcano | 22 |
+| BigFireBall | 24 |
+| Summon Dark Star | 25 |
+| FireRain | 26 |
+| PoisonNova | 27 |
+| AdvancedInvisibility | 28 |
+| FireSpectre | 28 |
+| DeathSkin | 29 |
+| MagicStone | 29 |
+| Rage | 30 |
+| Rise | 30 |
+| AdvancedConvert | 32 |
+| Invade | 33 |
+| Summon Bright Star | 33 |
+| Super Mirror | 34 |
+| SummonEarthElemental | 35 |
+| Infuriate | 37 |
+| BlackDragonBlast | – |
+
+</details>
+
+<details>
+<summary>Enemy only (experimental) (35)</summary>
+
+| Spell | Level |
+|---|---|
+| Stamp | 0 |
+| BigBullet | 1 |
+| Bullet | 1 |
+| FireMissile | 1 |
+| HealthHuman | 1 |
+| RedDragonFireMissile | 1 |
+| RepairBuild | 1 |
+| ZealotFireMissile | 1 |
+| ShortFreeze | 2 |
+| Pyro Blast Tumba | 4 |
+| Pyro Blast TwoHeader | 4 |
+| CreeperAttack | 6 |
+| FireStone | 6 |
+| InvisibilityHunter | 6 |
+| DetectLairs | 7 |
+| DetectMission | 7 |
+| LightingBreath1 | 14 |
+| LightingBreathGuarno | 14 |
+| LightingBreathTower | 14 |
+| LightingBreathWar | 14 |
+| LightingBreathWarBig | 14 |
+| DetectMonsters | 17 |
+| SilemakhCure | 20 |
+| DeathPoison | 22 |
+| StarZomby_Magic | 24 |
+| WarSphereTwoheader | 24 |
+| ArrowHunter | – |
+| ElefFireBrith | – |
+| KnightPower | – |
+| PowerSlash | – |
+| Shaman_Slow | – |
+| SilemakhPower | – |
+| Slash | – |
+| SwarmAttak | – |
+| ZealotHarvest | – |
+
+</details>
+
+<details>
+<summary>Other / unused (experimental) (23)</summary>
+
+| Spell | Level |
+|---|---|
+| FireMissileOld | 1 |
+| RedDragonAdvancedFireMissile | 1 |
+| RedDragonSuperFireMissile | 1 |
+| Fire Sphere | 3 |
+| Fire Shield | 6 |
+| Blind Fog | 7 |
+| TeleportEnemy | 10 |
+| LongStar | 15 |
+| LongStarBlack | 15 |
+| LongStarRed | 15 |
+| EarthWave | 16 |
+| Immune to Disaster | 16 |
+| MassConvert | 24 |
+| AdvancedFireBlast | – |
+| BlackDragonBlastAcid | – |
+| BlackDragonBlastSuperAcid | – |
+| BlackDragonBreath | – |
+| BlackDragonBreathAcid | – |
+| BlackDragonBreathSuperAcid | – |
+| Fire Sphere Explosion | – |
+| FreezeBlast | – |
+| IceBlast | – |
+| SuperFireBlast | – |
+
+</details>
 
 ### KEYS
 | Function | Description |
