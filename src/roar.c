@@ -26,7 +26,7 @@
  *   Counter/required U+0xC1C/C20 (red), C24/C28 (green), C2C/C30 (blue); dragon colour U+0xE18 (1 blue, 2 red, 3 black)
  *
  * Built without CRT: clang --target=i686-pc-windows-msvc, lld-link (see build.sh). */
-#define ROAR_VER "0.59"             /* in menu header and log; increase on every build */
+#define ROAR_VER "0.60"             /* in menu header and log; increase on every build */
 #define ROAR_DIR "roar_trainer-mod"  /* subfolder in InstallDir: roar.ini, roar.log, src */
 
 typedef unsigned long DWORD; typedef int BOOL; typedef void *HANDLE, *HMODULE, *HWND;
@@ -1052,11 +1052,32 @@ static void km_filter(BYTE *rg, DWORD cbo, DWORD cap, DWORD *inout)
     }
     *inout = j;
 }
+/* v0.60: fixed English names for non-character keys (GetKeyNameText uses the Windows language,
+   e.g. "Bild-nach-oben"); sc = scan code, ext = extended-key flag. 0 = use GetKeyNameText. */
+static const char *key_en(int sc, int ext)
+{
+    static const struct { unsigned char sc, ext; const char *n; } t[] = {
+        {0x01,0,"ESC"}, {0x0E,0,"BACKSPACE"}, {0x0F,0,"TAB"}, {0x1C,0,"ENTER"}, {0x1C,1,"NUM ENTER"},
+        {0x1D,0,"CTRL"}, {0x1D,1,"RIGHT CTRL"}, {0x2A,0,"SHIFT"}, {0x36,0,"RIGHT SHIFT"}, {0x38,0,"ALT"},
+        {0x38,1,"ALT GR"}, {0x39,0,"SPACE"}, {0x3A,0,"CAPS LOCK"}, {0x3B,0,"F1"}, {0x3C,0,"F2"}, {0x3D,0,"F3"},
+        {0x3E,0,"F4"}, {0x3F,0,"F5"}, {0x40,0,"F6"}, {0x41,0,"F7"}, {0x42,0,"F8"}, {0x43,0,"F9"}, {0x44,0,"F10"},
+        {0x57,0,"F11"}, {0x58,0,"F12"}, {0x45,0,"NUM LOCK"}, {0x45,1,"PAUSE"}, {0x46,0,"SCROLL LOCK"},
+        {0x37,0,"NUM *"}, {0x37,1,"PRINT"}, {0x35,1,"NUM /"}, {0x4A,0,"NUM -"}, {0x4E,0,"NUM +"},
+        {0x47,0,"NUM 7"}, {0x48,0,"NUM 8"}, {0x49,0,"NUM 9"}, {0x4B,0,"NUM 4"}, {0x4C,0,"NUM 5"}, {0x4D,0,"NUM 6"},
+        {0x4F,0,"NUM 1"}, {0x50,0,"NUM 2"}, {0x51,0,"NUM 3"}, {0x52,0,"NUM 0"}, {0x53,0,"NUM DEL"},
+        {0x47,1,"HOME"}, {0x48,1,"UP"}, {0x49,1,"PAGE UP"}, {0x4B,1,"LEFT"}, {0x4D,1,"RIGHT"}, {0x4F,1,"END"},
+        {0x50,1,"DOWN"}, {0x51,1,"PAGE DOWN"}, {0x52,1,"INSERT"}, {0x53,1,"DELETE"},
+        {0x5B,1,"LEFT WIN"}, {0x5C,1,"RIGHT WIN"}, {0x5D,1,"MENU"} };
+    int i;
+    for (i = 0; i < (int)(sizeof(t) / sizeof(t[0])); i++) if (t[i].sc == sc && t[i].ext == ext) return t[i].n;
+    return 0;
+}
 static void key_label(int dik, char *out)
 {
-    char t[32]; LONG lp = ((dik & 0x7F) << 16) | ((dik & 0x80) ? (1 << 24) : 0); int i;
+    char t[32]; LONG lp = ((dik & 0x7F) << 16) | ((dik & 0x80) ? (1 << 24) : 0); int i; const char *en;
     if (dik < 0) { scpy(out, "-"); return; }
-    if (!GetKeyNameTextA(lp, t, sizeof(t)) || !t[0]) wsprintfA(t, TR("TASTE %02X", "KEY %02X"), dik);
+    if (g_en && (en = key_en(dik & 0x7F, (dik & 0x80) != 0))) scpy(t, en);
+    else if (!GetKeyNameTextA(lp, t, sizeof(t)) || !t[0]) wsprintfA(t, TR("TASTE %02X", "KEY %02X"), dik);
     for (i = 0; i < 11 && t[i]; i++) out[i] = t[i]; out[i] = 0;
 }
 static int vk_to_dik(int vk)

@@ -2,6 +2,9 @@
 
 All notable changes. Newest first. Version numbers before 0.45 were plain build numbers (v1–v44).
 
+## 0.60 – 2026-11-30
+- Key names are shown in English when the menu language is English (e.g. `PAGE UP` instead of the Windows name `Bild-nach-oben`), so long names no longer overflow the menu.
+
 ## 0.59 – 2026-11-30
 - roar.ini uses English section and key names (e.g. `[World] DaySpeed`, `[Combat] Damage`, `[Profile1]`). Existing German entries from older versions are taken over automatically on the first start and then removed.
 - All source code comments are in English.
