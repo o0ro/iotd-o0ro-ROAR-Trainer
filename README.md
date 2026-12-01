@@ -6,7 +6,18 @@ In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and s
 
 ## Contents
 - [Requirements](#requirements) · [Installation](#installation) · [Usage](#usage)
-- [Functions](#functions): [DRAGON](#dragon) · [COMBAT](#combat) · [TARGET](#target) · [BUFFS](#buffs) · [WORLD](#world) · [SPAWN](#spawn) · [DIFFICULTY](#difficulty) · [SPELLS](#spells) · [KEYS](#keys) · [EXTRA](#extra) · [Debug page](#debug-page-dbg)
+- [Functions](#functions)
+  - [DRAGON](#dragon) – god mode, stamina, food, altitude, flight / climb speed, XP, skill points, crystals, spell slots
+  - [COMBAT](#combat) – fire power, charge, spell rapidfire, auto fire, damage, range, splash
+  - [TARGET](#target) – auto target, kill / freeze / convert, target level, copy target, area · [Target in game](#target-in-game)
+  - [BUFFS](#buffs) – freeze buffs, debuff immunity, duration, cast buff · [Buff display](#buff-display)
+  - [WORLD](#world) – positions, travel, mission targets, detection, time of day, game speed, town
+  - [SPAWN](#spawn) – units, count, distance, level · [Unit list](#unit-list)
+  - [DIFFICULTY](#difficulty) – [Presets and sliders](#presets-and-sliders) · [Invasion](#invasion) · [Lairs](#lairs)
+  - [SPELLS](#spells) – give / remove spells · [Spell list](#spell-list)
+  - [KEYS](#keys) – trainer key, key mapper, repair controls
+  - [EXTRA](#extra) – profiles, statistics
+  - [Debug page](#debug-page-dbg)
 - [Files](#files) · [Settings](#settings-roarini) · [How it is loaded](#how-it-is-loaded)
 - [Build](#build) · [Changelog](#changelog) · [License](#license)
 
@@ -77,6 +88,11 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 
 <p align="center"><img src="screenshots/iotd_trainer_menu_tab_target.png" width="500" alt="TARGET tab"></p>
 
+#### Target in game
+| Target levelled up (stars above the unit) | Target frozen |
+|---|---|
+| ![](screenshots/iotd_trainer_menu_tab_target_levelup.jpg) | ![](screenshots/iotd_trainer_menu_tab_target_freeze.jpg) |
+
 
 ### BUFFS
 | Function | Description |
@@ -90,6 +106,7 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 
 <p align="center"><img src="screenshots/iotd_trainer_menu_tab_buff-01-display.png" width="700" alt="BUFFS tab with buff display"></p>
 
+#### Buff display
 | Buff display in game (middle left) |
 |---|
 | ![](screenshots/iotd_trainer_menu_tab_buff-02-display.jpg) |
@@ -130,7 +147,8 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 </details>
 
 
-**Unit list** – all units that can be spawned:
+#### Unit list
+All units that can be spawned:
 
 <details>
 <summary>All units (42)</summary>
@@ -183,12 +201,31 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 </details>
 
 ### DIFFICULTY
+Global settings for all enemies. They apply to every enemy (not your own side, no civilians), also to newly spawned ones; values changed by buffs are kept.
+
+#### Presets and sliders
 | Function | Description |
 |---|---|
 | Presets | EASY, NORMAL, HARD, NIGHTMARE |
-| Sliders 25 – 1000 % | Damage to the player, enemy hit points, attack speed, move speed, regeneration, XP for kills. Applies to all enemies (not your own side, no civilians), also newly spawned ones |
-| Invasion | Start a small, medium or big invasion in the current area (monsters come from the lairs of a neighbouring area); shows when the next invasion of each size is due and about how many monsters it brings |
-| Lairs | **New lairs despite town** (a living town normally stops new lairs in its whole area), **build here** – a lair of the chosen type next to the dragon, **lair speed** ×1 – ×10 (build, production and respawn time of all lairs) |
+| Damage to the player | 25 – 1000 % |
+| Enemy hit points | 25 – 1000 % (current HP are scaled with the maximum) |
+| Attack speed | 25 – 1000 % |
+| Move speed | 25 – 1000 % |
+| Regeneration | 25 – 1000 % |
+| XP for kills | 25 – 1000 % |
+
+#### Invasion
+| Function | Description |
+|---|---|
+| Small / medium / big | Starts an invasion in the current area now; the monsters come from the lairs of a neighbouring area |
+| Next invasion | Shows when the next invasion of each size is due and about how many monsters it brings |
+
+#### Lairs
+| Function | Description |
+|---|---|
+| New lairs despite town | A living town normally stops new lairs in its whole area – this switch lifts that block |
+| Build here | Builds a lair of the chosen type next to the dragon |
+| Lair speed | ×1 – ×10: build time, production time and respawn delay of all lair types |
 
 ### SPELLS
 | Function | Description |
@@ -214,7 +251,8 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 </details>
 
 
-**Spell list** – all spells per list with the required level (– = no level):
+#### Spell list
+All spells per list with the required level (– = no level):
 
 <details>
 <summary>Red dragon (61)</summary>
