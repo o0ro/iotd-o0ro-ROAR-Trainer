@@ -2,6 +2,34 @@
 
 All notable changes. Newest first. Version numbers before 0.45 were plain build numbers (v1–v44).
 
+## 0.74 – 2026-12-01
+- DIFFICULTY: new section LAIRS: switch NEW LAIRS DESPITE TOWN (a living town normally stops new lairs in its whole area), pick a lair type and BUILD HERE (next to the dragon), slider LAIR SPEED x1–x10 (build time, production time and respawn delay of all lair types). INI: `[Difficulty] LairsIgnoreTown`, `LairSpeed`.
+
+## 0.73 – 2026-11-30
+- DIFFICULTY: new section INVASION for the current area: buttons start a small/medium/big invasion (monsters come from the lairs of a neighbouring area); shows when the next invasion of each size is due and about how many monsters it brings.
+
+## 0.72 – 2026-11-30
+- Menu is wider (72 characters) so all 10 tabs fit with gaps; tab DIFFICULTY moved next to SPAWN (saved tab is converted once, `[Overlay] TabOrder=1`).
+
+## 0.71 – 2026-11-30
+- New tab DIFFICULTY (global): presets EASY/NORMAL/HARD/NIGHTMARE and sliders 25–1000 % for damage to the player, enemy hit points, attack speed, move speed, regeneration and XP for kills. Applies to all enemies (not own side, no civilians), also newly spawned ones; values changed by buffs are kept. INI: `[Difficulty]`.
+
+## 0.70 – 2026-11-30
+- TARGET: new button -1 LEVEL (undoes one level: max HP, regeneration, XP). New button COPY TARGET spawns copies of the targeted unit with the same type and exactly the same XP/level (count and distance from the SPAWN tab).
+- SPAWN: new slider LEVEL 1–4: spawned units start at that level. INI: `[Spawn] Level`.
+
+## 0.69 – 2026-11-30
+- TARGET: current target shows its level; new buttons +1 LEVEL (STAR) and MAX LEVEL level up the targeted enemy the game's way (more max HP, full heal, more XP when killed). Monsters go up to level 4 (3 stars).
+
+## 0.68 – 2026-11-30
+- SPAWN: Silemakh is marked as the end boss of Skarborr in the unit list.
+
+## 0.67 – 2026-11-30
+- COMBAT: new switch AUTO FIRE (HOLD KEY) under SPELL RAPIDFIRE: while Space/Tab (aimed fire) or the left mouse button is held, the selected spell is cast again as soon as your dragon is ready. INI: `[Cheats] RapidfireHold`.
+
+## 0.66 – 2026-11-30
+- COMBAT: new switch SPELL RAPIDFIRE: the selected spell stays selected after casting, so you can cast it again right away (also charges spells instantly). Own dragon only. INI: `[Cheats] SpellRapidfire`.
+
 ## 0.65 – 2026-11-30
 - WORLD: game speed 0 % freezes the game like the built-in pause (new slider step after OFF; `-` and `--` go down to 0 %). INI: `[World] GameSpeedPercent=-1`.
 

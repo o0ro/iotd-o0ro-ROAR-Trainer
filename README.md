@@ -1,12 +1,12 @@
 # ROAR Trainer – The I of the Dragon
 
-In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and spell cheats, auto target, buff control, travel and teleport, time of day and game speed, enemy spawner, key mapper and profiles. Press **Page Up** in game to open the trainer (key can be changed).
+In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and spell cheats, auto target, buff control, travel and teleport, time of day and game speed, enemy spawner, difficulty (enemy strength, invasions, lairs), key mapper and profiles. Press **Page Up** in game to open the trainer (key can be changed).
 
 ![ROAR Trainer](screenshots/banner.jpg)
 
 ## Contents
 - [Requirements](#requirements) · [Installation](#installation) · [Usage](#usage)
-- [Functions](#functions): [DRAGON](#dragon) · [COMBAT](#combat) · [TARGET](#target) · [BUFFS](#buffs) · [WORLD](#world) · [SPAWN](#spawn) · [SPELLS](#spells) · [KEYS](#keys) · [EXTRA](#extra) · [Debug page](#debug-page-dbg)
+- [Functions](#functions): [DRAGON](#dragon) · [COMBAT](#combat) · [TARGET](#target) · [BUFFS](#buffs) · [WORLD](#world) · [SPAWN](#spawn) · [DIFFICULTY](#difficulty) · [SPELLS](#spells) · [KEYS](#keys) · [EXTRA](#extra) · [Debug page](#debug-page-dbg)
 - [Files](#files) · [Settings](#settings-roarini) · [How it is loaded](#how-it-is-loaded)
 - [Build](#build) · [Changelog](#changelog) · [License](#license)
 
@@ -54,6 +54,8 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Infinite fire power | Breath attack never runs out |
 | Always full charge | Charge stays at maximum |
 | Spells charge instantly | No charge time for spells |
+| Spell rapidfire | The selected spell stays selected after casting, so you can cast it again right away (own dragon only) |
+| Auto fire (hold key) | While Space / Tab (aimed fire) or the left mouse button is held, the selected spell is cast again as soon as your dragon is ready |
 | Spell / attack speed | Faster casting and attacks (rage) |
 | One hit kill | Your own attacks kill with one hit |
 | Damage | Damage multiplier |
@@ -68,7 +70,9 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 |---|---|
 | Auto target | Picks the target with the game's target key. Modes: standard (view direction), nearest first, farthest first, strongest (most HP), weakest (least HP) |
 | Range, near radius, view angle, min. distance | Fine-tune which enemies the auto target picks (or leave at game default) |
-| Current target | Name, HP and distance; **kill**, **freeze** or **convert** it |
+| Current target | Name, HP, level and distance; **kill**, **freeze** or **convert** it |
+| Target level | **+1 level**, **max level** (monsters up to level 4 = 3 stars) or **−1 level** – the game's way: max HP, regeneration and XP when killed |
+| Copy target | Spawns copies of the targeted unit with the same type and level (count and distance from the SPAWN tab) |
 | Area | Kill or freeze all enemies in a radius around the dragon (civilians are spared) |
 
 <p align="center"><img src="screenshots/iotd_trainer_menu_tab_target.png" width="500" alt="TARGET tab"></p>
@@ -111,6 +115,7 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 |---|---|
 | Select unit | List of all units, with pages |
 | Count, distance | How many and how far from the dragon |
+| Level | Spawned units start at level 1 – 4 |
 | Spawn | Units appear in a ring around the dragon |
 
 <p align="center"><img src="screenshots/iotd_trainer_menu_tab_spawn-01.png" width="500" alt="SPAWN tab"></p>
@@ -176,6 +181,14 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Malorik | Human |
 
 </details>
+
+### DIFFICULTY
+| Function | Description |
+|---|---|
+| Presets | EASY, NORMAL, HARD, NIGHTMARE |
+| Sliders 25 – 1000 % | Damage to the player, enemy hit points, attack speed, move speed, regeneration, XP for kills. Applies to all enemies (not your own side, no civilians), also newly spawned ones |
+| Invasion | Start a small, medium or big invasion in the current area (monsters come from the lairs of a neighbouring area); shows when the next invasion of each size is due and about how many monsters it brings |
+| Lairs | **New lairs despite town** (a living town normally stops new lairs in its whole area), **build here** – a lair of the chosen type next to the dragon, **lair speed** ×1 – ×10 (build, production and respawn time of all lairs) |
 
 ### SPELLS
 | Function | Description |
@@ -532,7 +545,7 @@ Detailed log in `roar.log` (targets, combat, effects, keys, spawn, spells) and D
 | `roar_trainer-mod/roar.log` | Log |
 
 ### Settings (roar.ini)
-Sections: `[Trainer]` (Key = virtual key code to open the menu, 33 = Page Up), `[Overlay]`, `[Cheats]`, `[Combat]`, `[AutoTarget]`, `[Buffs]`, `[Spells]`, `[World]`, `[Spawn]`, `[Keys]`, `[Profile1..4]`, `[Statistics]`, `[Debug]`. Everything can be changed in the in-game menu; INI files from versions before 0.59 (German names) are converted automatically.
+Sections: `[Trainer]` (Key = virtual key code to open the menu, 33 = Page Up), `[Overlay]`, `[Cheats]`, `[Combat]`, `[AutoTarget]`, `[Buffs]`, `[Spells]`, `[World]`, `[Spawn]`, `[Difficulty]`, `[Keys]`, `[Profile1..4]`, `[Statistics]`, `[Debug]`. Everything can be changed in the in-game menu; INI files from versions before 0.59 (German names) are converted automatically.
 
 ### How it is loaded
 `DSOUND.dll` is not removed. `roar.dll` works as a proxy and loads the real one itself, so the game sound works as before:

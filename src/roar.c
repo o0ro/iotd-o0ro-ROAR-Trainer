@@ -26,7 +26,7 @@
  *   Counter/required U+0xC1C/C20 (red), C24/C28 (green), C2C/C30 (blue); dragon colour U+0xE18 (1 blue, 2 red, 3 black)
  *
  * Built without CRT: clang --target=i686-pc-windows-msvc, lld-link (see build.sh). */
-#define ROAR_VER "0.65"             /* in menu header and log; increase on every build */
+#define ROAR_VER "0.74"             /* in menu header and log; increase on every build */
 #define ROAR_DIR "roar_trainer-mod"  /* subfolder in InstallDir: roar.ini, roar.log, src */
 
 typedef unsigned long DWORD; typedef int BOOL; typedef void *HANDLE, *HMODULE, *HWND;
@@ -243,7 +243,7 @@ static const int cp_steps[] = { 1, 2, 5, 10, 25, 50, 100 };
 #define NCP 7
 static int g_en;   /* language: 0 = German, 1 = English */
 #define TR(de, en) (g_en ? (en) : (de))
-static struct { int key, visible, x, y, scale, pct, god, infres, fullcharge, instspell, stamina, nohunger, xpstep, cpstep, mspeed, townf, enstep, atkf, tab, foe, spn, spd, aimmode, aimrng, aimnear, aimang, aimmin, buff, bufpos, bufsz, resfix, bfreeze, debimm, reveal, bmult, cbuf, onehit, dmgm, rngm, splm, krad, fly, tfreeze, gsp, tdi, nohlim, climb; } cfg;
+static struct { int key, visible, x, y, scale, pct, god, infres, fullcharge, instspell, stamina, nohunger, xpstep, cpstep, mspeed, townf, enstep, atkf, tab, foe, spn, spd, aimmode, aimrng, aimnear, aimang, aimmin, buff, bufpos, bufsz, resfix, bfreeze, debimm, reveal, bmult, cbuf, onehit, dmgm, rngm, splm, krad, fly, tfreeze, gsp, tdi, nohlim, climb, rapid, rhold, spl, dpd, dhp, das, dms, drg, dxp, lairnb, lairsp; } cfg;
 static const int buf_pct[] = { 60, 80, 100, 125, 150, 200 };
 #define NBS 6
 static const char *const buf_posn_l[2][6] = { { "RECHTS OBEN", "LINKS OBEN", "RECHTS MITTE", "LINKS MITTE", "RECHTS UNTEN", "LINKS UNTEN" },
@@ -264,11 +264,16 @@ static const short tdf[] = { 0, 5, 10, 20, 30, 50, 100, 200, 500, 1000, 2000, 50
 #define HLIM_MAX 5000.0f            /* v0.62: altitude limit when NO ALTITUDE LIMIT is on */
 static const int climb_f[] = { 10, 15, 20, 30, 50, 75, 100 };   /* v0.63: climb speed x (tenths) */
 #define NCL 7
-BYTE *roar_climb_u; float roar_climb_f = 1.0f;     /* v0.63: read by climb_stub (player unit, factor) */
+BYTE *roar_climb_u, *roar_rapid_u; float roar_climb_f = 1.0f;     /* v0.63: read by climb_stub (player unit, factor) */
 /* v0.56: game speed in percent (index 0 = OFF, game decides; v0.65: -1 = 0 % = frozen) */
 static const short gsp_f[] = { 0, -1, 10, 25, 50, 60, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200,
                                210, 220, 230, 240, 250, 275, 300, 350, 400, 450, 500, 600, 700, 800, 1000 };
 #define NGS ((int)(sizeof(gsp_f) / sizeof(gsp_f[0])))
+/* v0.71: difficulty factors in percent (tab DIFFICULTY), index DIF1 = 100 % */
+static const short dif_f[] = { 25, 50, 75, 90, 100, 110, 125, 150, 200, 300, 500, 1000 };
+#define NDIF 12
+#define DIF1 4
+#define DIF_BITS (16777216 | 33554432 | 67108864 | 134217728 | 268435456 | 536870912)
 typedef struct { const char *name; int art; } FOE;   /* art: 2 civilian, 3 monster, 4 human */
 static const FOE foes[] = {
  { "Earther",3 }, { "EartherSum",3 }, { "BigEarther",3 }, { "Bug",3 }, { "BugGreen",3 }, { "BigBug",3 }, { "Twoheader",3 }, { "TwoheaderBig",3 },
@@ -403,6 +408,9 @@ static void init_paths(void)
     if (GetPrivateProfileIntA("Overlay", "Percent", -1, g_ini) == (UINT)-1) ini_set("Overlay", "Percent", 80);
     cfg.x = ini_int("Overlay", "X", -1); cfg.y = ini_int("Overlay", "Y", -1);
     cfg.tab = ini_int("Overlay", "Tab", 0);
+    if (!ini_int("Overlay", "TabOrder", 0)) {   /* v0.72: DIFFICULTY moved next to SPAWN (old 6..9 -> new) */
+        static const char tm[11] = { 0, 1, 2, 3, 4, 5, 7, 8, 9, 6, 10 };
+        if (cfg.tab >= 0 && cfg.tab <= 10) cfg.tab = tm[cfg.tab]; ini_set("Overlay", "Tab", cfg.tab); ini_set("Overlay", "TabOrder", 1); }
     cfg.god = ini_int("Cheats", "Godmode", 0);
     cfg.infres = ini_int("Cheats", "InfiniteFirepower", 0);
     cfg.fullcharge = ini_int("Cheats", "FullCharge", 0);
@@ -410,6 +418,8 @@ static void init_paths(void)
     cfg.stamina = ini_int("Cheats", "MaxStamina", 0);
     cfg.nohunger = ini_int("Cheats", "NeverHungry", 0);
     cfg.nohlim = ini_int("Cheats", "NoHeightLimit", 0);
+    cfg.rapid = ini_int("Cheats", "SpellRapidfire", 0);
+    cfg.rhold = ini_int("Cheats", "RapidfireHold", 0);
     cfg.climb = ini_int("Cheats", "ClimbSpeed", 0); if (cfg.climb < 0 || cfg.climb >= NCL) cfg.climb = 0;
     WritePrivateProfileStringA("Positionen", 0, 0, g_ini);   /* positions in memory only (old v3 section removed) */
     cfg.xpstep = ini_int("Cheats", "XpStep", 3); if (cfg.xpstep < 0 || cfg.xpstep >= NXP) cfg.xpstep = 3;
@@ -427,6 +437,10 @@ static void init_paths(void)
     cfg.foe = ini_int("Spawn", "Unit", 0); if (cfg.foe < 0 || cfg.foe >= NFOE) cfg.foe = 0;
     cfg.spn = ini_int("Spawn", "Count", 0); if (cfg.spn < 0 || cfg.spn >= NSN) cfg.spn = 0;
     cfg.spd = ini_int("Spawn", "Distance", 1); if (cfg.spd < 0 || cfg.spd >= NSD) cfg.spd = 1;
+    cfg.spl = ini_int("Spawn", "Level", 0); if (cfg.spl < 0 || cfg.spl > 3) cfg.spl = 0;   /* index 0..3 = level 1..4 */
+    {   int *dv[6] = { &cfg.dpd, &cfg.dhp, &cfg.das, &cfg.dms, &cfg.drg, &cfg.dxp }; static const char *const dk[6] = { "DamageToPlayer", "EnemyHP", "EnemyAttackSpeed", "EnemyMoveSpeed", "EnemyRegen", "XPReward" }; int k;
+        for (k = 0; k < 6; k++) { *dv[k] = ini_int("Difficulty", dk[k], DIF1); if (*dv[k] < 0 || *dv[k] >= NDIF) *dv[k] = DIF1; } }   /* v0.71 */
+    cfg.lairnb = ini_int("Difficulty", "LairsIgnoreTown", 0); cfg.lairsp = ini_int("Difficulty", "LairSpeed", 0); if (cfg.lairsp < 0 || cfg.lairsp > 5) cfg.lairsp = 0;   /* v0.74 */
     cfg.aimmode = ini_int("AutoTarget", "Mode", 0); if (cfg.aimmode < 0 || cfg.aimmode >= NAMODE) cfg.aimmode = 0;
     cfg.aimrng = ini_int("AutoTarget", "Range", 0); if (cfg.aimrng < 0 || cfg.aimrng >= NAR) cfg.aimrng = 0;
     cfg.aimnear = ini_int("AutoTarget", "NearRadius", 0); if (cfg.aimnear < 0 || cfg.aimnear >= NANR) cfg.aimnear = 0;
@@ -606,6 +620,52 @@ static BYTE *world_time(void)   /* W = [App+0xA8]: +0x58 time of day (double s),
     if (!g_app || !rd(g_app + 0xA8, 4) || !(w = (BYTE *)P32(g_app, 0xA8)) || !rd(w + 0x20, 0x48)) return 0;
     return w;
 }
+/* ---- v0.67: hold to fire (with SPELL RAPIDFIRE). The game only sees key edges, so while the fire input is held and a
+   spell is selected, replay the dispatcher's release/press calls each time the unit is ready again:
+   AIMED_FIRE (Space/Tab, action 0xAA, 0x4BC032): Q->0x42CBB0(3, pressed, 1.0f), Q = [[[app+0x44]+0x28]+0x88];
+     the cast is issued on release (0x42C440), release tail as in the dispatcher (0x4BC0C0-0x4BC0F3).
+   SELECT (left mouse, action 0x70, 0x4BC28B): 0x4D22D0([app+0x40], pressed), then 0x4CF650([app+0x40], 1);
+     double click (< 0.3 s, < 3 px, last time cursor+0xE0) is defeated by clearing cursor+0xE0 before a press. ---- */
+static int fg_game(void);
+static void diff_tick(void);
+static void lair_tick(void);
+static void rapid_hold(void)
+{
+    static int ph, wait, src;                       /* ph 0 idle, 1 released (cast issued), 2 waiting for ready */
+    BYTE *P, *Q, *cur; int k, m;
+    if (!cfg.rapid || !cfg.rhold || !g_U || !g_app || cfg.visible || !fg_game()) { ph = 0; return; }
+    k = (GetAsyncKeyState(0x20) & 0x8000) || (GetAsyncKeyState(0x09) & 0x8000);
+    m = (GetAsyncKeyState(0x01) & 0x8000) != 0;
+    if (!k && !m) { ph = 0; return; }
+    if (!rd(g_app + 0x34, 0x10) || !(P = (BYTE *)P32(g_app, 0x44)) || !rd(P + 0x28, 4) || !(P = (BYTE *)P32(P, 0x28))
+        || !rd(P + 0x88, 4) || !(Q = (BYTE *)P32(P, 0x88)) || !rd(Q, 0xB0) || P32(Q, 0xAC)) { ph = 0; return; }
+    if (!rd((void *)P32(g_app, 0x5C), 4) || ((char (__thiscall *)(void*))0x4E9A50)((void *)P32(g_app, 0x5C))) { ph = 0; return; }
+    if (g_app[0xA4] & 0x10) { ph = 0; return; }
+    cur = (BYTE *)P32(g_app, 0x40);
+    if (ph == 1) {                                  /* re-arm: press again (the key is still physically down) */
+        if (src) ((void (__thiscall *)(void*, int, int, float))0x42CBB0)(Q, 3, 1, 1.0f);
+        else if (cur && rd(cur, 0xF0)) { PD(cur, 0xE0) = 0.0; ((void (__thiscall *)(void*, int))0x4D22D0)(cur, 1); }
+        ph = 2; wait = 0; return;
+    }
+    if (ph == 2) {                                  /* wait until the cast started and ended (or 300 ticks) */
+        if (++wait < 3) return;
+        if ((P32(g_U, 0xF08) || P32(g_U, 0xF00)) && wait < 300) return;
+        ph = 0;
+    }
+    if (P32(g_U, 0xFE0) != 1 || P32(g_U, 0xF08) || P32(g_U, 0xF00)) return;
+    src = k;                                        /* release = fire */
+    if (src) {
+        ((void (__thiscall *)(void*, int, int, float))0x42CBB0)(Q, 3, 0, 1.0f);
+        ((void (__thiscall *)(void*, int))0x4E46C0)((void *)P32(g_app, 0x5C), 1);
+        ((void (__thiscall *)(void*))0x4347E0)((void *)P32(g_app, 0x34));
+        ((void (__thiscall *)(void*))0x433CB0)((void *)P32(g_app, 0x34));
+        ((void (__thiscall *)(void*))0x434740)((void *)P32(g_app, 0x34));
+    } else if (cur && rd(cur, 0xF0)) {
+        ((void (__thiscall *)(void*, int))0x4D22D0)(cur, 0);
+        ((void (__thiscall *)(void*, int))0x4CF650)(cur, 1);
+    }
+    ph = 1;
+}
 static void tick_extra(void)
 {
     static float base, lastw; static BYTE *lastU; static int lastf; static DWORD lastt;
@@ -691,10 +751,14 @@ static void apply_cheats(void)
         else if (au) { if (au == g_U && PF(g_U, 0xC7C) == av) PF(g_U, 0xC7C) = 1.0f; au = 0; }
     }
     apply_aim();
+    roar_rapid_u = cfg.rapid ? g_U : 0;   /* v0.66: read by rapid_stub */
+    rapid_hold();
+    diff_tick();   /* v0.71 */
+    lair_tick();   /* v0.74 */
     {   BYTE *sp = g_U + 0xD34, **lst; int n = (int)P32(sp, 0x10), i;
         if (n > 0 && n <= 16 && rd((void *)P32(sp, 0x1C), n * 4)) {
             lst = (BYTE **)P32(sp, 0x1C);
-            if (cfg.instspell) for (i = 0; i < n; i++)
+            if (cfg.instspell || cfg.rapid) for (i = 0; i < n; i++)
                 if (lst[i] && rd(lst[i], 0x10) && PF(lst[i], 8) > 0 && PF(lst[i], 0xC) < PF(lst[i], 8))
                     G_SPELLCHG(lst[i], PF(lst[i], 8) - PF(lst[i], 0xC));
         }
@@ -1287,6 +1351,24 @@ static void patch_reserve(void)
     VirtualProtect(p, 6, op, &op);
     logw("Reserve-Hook 0x4F11DE aktiv");
 }
+/* ---- v0.66: spell rapidfire. At the end of the cast animation (U state machine) the player side deselects the spell:
+   0x4271B3 "mov ecx,ebp; call 0x41F3E0" (DeselectToWeapon), then resets C+0x50/0x54 and the HUD (0x4271BA-0x4271DA).
+   -> jmp rapid_stub: for the player unit (ebp == roar_rapid_u) skip all of it (continue at 0x4271E1), else run the original ---- */
+__attribute__((naked)) static void rapid_stub(void)
+{
+    __asm__ volatile("cmpl _roar_rapid_u, %ebp\n\tje 1f\n\tmovl %ebp, %ecx\n\tmovl $0x41f3e0, %eax\n\tcall *%eax\n\tpushl $0x4271ba\n\tret\n"
+                     "1:\n\tpushl $0x4271e1\n\tret");
+}
+static void patch_rapid(void)
+{
+    static const BYTE orig[7] = { 0x8B, 0xCD, 0xE8, 0x26, 0x82, 0xFF, 0xFF };
+    BYTE *p = (BYTE *)0x4271B3; DWORD op; int i;
+    for (i = 0; i < 7; i++) if (p[i] != orig[i]) { logw("Rapidfire-Hook: Bytes passen nicht"); return; }
+    VirtualProtect(p, 7, 0x40, &op);
+    p[0] = 0xE9; *(int *)(p + 1) = (int)((BYTE *)rapid_stub - (p + 5)); p[5] = 0x90; p[6] = 0x90;
+    VirtualProtect(p, 7, op, &op);
+    logw("Rapidfire-Hook 0x4271B3 aktiv");
+}
 /* ---- v0.63: climb speed cap. 0x41785B / 0x41791D "fmul dword [esi+0xC84]" (cap = F4C*0.277*C84 for |U+0xF1C|, all flying units)
    -> call climb_stub + nop: original multiply, then x roar_climb_f when esi is the player unit ---- */
 __attribute__((naked)) static void climb_stub(void)
@@ -1635,7 +1717,8 @@ static const char *const self_buffs[] = { "Aim", "Rage", "Infuriate", "Mirror", 
     "DeathSkin", "AddBlackSkin", "Force of Regeneration", "Spirits of wind", "Hast", "Invisibility", "ExtendedInvisibility",
     "AdvancedInvisibility", "InvisibilityHunter", "Immune to Disaster", "HeavenDefense", "DetectMonsters", "DetectLairs", "DetectMission" };
 #define NSB ((int)(sizeof(self_buffs) / sizeof(self_buffs[0])))
-static int g_req_cast = -1, g_req_dispel, g_req_reveal, g_req_tgt, g_req_area, g_req_marker;   /* tgt/area: 1 kill, 2 freeze, 3 convert */
+static int g_req_cast = -1, g_req_dispel, g_req_reveal, g_req_tgt, g_req_area, g_req_marker;   /* tgt/area: 1 kill, 2 freeze, 3 convert (tgt v0.69/70: 4 +1 level, 5 max, 6 -1, 7 copy) */
+static int g_req_spawn, g_req_inv; static BYTE *g_copy_src;   /* v0.70: spawn request (also used by COPY TARGET); v0.73: invasion 1..3 */
 /* Mission targets: living units whose type (0x446DF0([App+0x4C], E+0xB8)) has the flag MissionEntity (+0xC0)
    (UnitDescription "MissionEntity = 1", e.g. ZealotMaster). List via mission_scan() (game thread, 1x/s). */
 static int g_mnum, g_mdm; static float g_mpos[32][2];   /* g_mdm: first n = DetectMission markers (priority) */
@@ -1773,6 +1856,55 @@ static BYTE *cur_target(void)
     if (!(pc = (BYTE *)P32(b, 0x88)) || !rd(pc + 0x5C, 4) || !(t = (BYTE *)P32(pc, 0x5C)) || !ent_ok(t) || t == g_E) return 0;
     return t;
 }
+/* v0.69: unit level (stars) U+0xE44 (int, 1 = no star), XP U+0xE40 (float), U = [E+0xC4].
+   U::AddXP 0x41E700 (via E wrapper 0x43D000, thiscall float): while XP >= L*L*500 -> L+1; non-player units max. level 4,
+   per level max HP += 0.5 * type MaxHP, full heal afterwards. XP on death = ExperienceCost * level (0x446309). */
+static int ent_level(BYTE *e)
+{
+    BYTE *u;
+    if (!rd(e + 0xC4, 4) || !(u = (BYTE *)P32(e, 0xC4)) || !rd(u + 0xE40, 0xC)) return 0;
+    return (int)P32(u, 0xE44);
+}
+static int ent_lvlup(BYTE *e, int tomax)   /* new level, 0 = already max, -1 = no unit */
+{
+    BYTE *u; int L, T; float need;
+    if (!(L = ent_level(e)) || L < 1 || L > 100) return -1;
+    u = (BYTE *)P32(e, 0xC4);
+    if (L >= 4 && (int)P32(e, 0x120) != 1) return 0;
+    T = tomax ? 4 : L + 1;
+    need = (float)((T - 1) * (T - 1) * 500) - PF(u, 0xE40) + 1.0f;
+    if (need > 0) ((void (__thiscall *)(void*, float))0x43D000)(e, need);
+    return (int)P32(u, 0xE44);
+}
+/* v0.70: level down = undo one AddXP level step (0x41E7AB-0x41E853): level-1, U+0xE48 -= 25,
+   HP object max (+0xC) / regen (+0x10) -= 0.5 * type MaxHP / SpeedRestoreHP (TypeInfo 0x43BD30(E), [TI+0x20]),
+   XP = threshold of the new level, current HP capped via 0x446070. Returns new level, 0 = already 1, -1 = no unit. */
+static int ent_lvldown(BYTE *e)
+{
+    BYTE *u, *h, *ti, *tv; int L; float c;
+    if (!(L = ent_level(e)) || L < 1 || L > 100) return -1;
+    if (L == 1) return 0;
+    u = (BYTE *)P32(e, 0xC4);
+    P32(u, 0xE44) = (DWORD)(L - 1);
+    if ((int)P32(u, 0xE48) >= 25) P32(u, 0xE48) -= 25;
+    PF(u, 0xE40) = (float)((L - 2) * (L - 2) * 500);
+    if ((int)P32(e, 0x120) != 1 && rd(e + 0xC8, 4) && (h = (BYTE *)P32(e, 0xC8)) && rd(h, 0x14)
+        && (ti = ((BYTE *(__thiscall *)(void*))0x43BD30)(e)) && rd(ti + 0x20, 4) && (tv = (BYTE *)P32(ti, 0x20)) && rd(tv, 0xC)) {
+        float m = PF(h, 0xC) - PF(tv, 0) * 0.5f, r = PF(h, 0x10) - PF(tv, 4) * 0.5f;
+        if (m >= 1.0f) PF(h, 0xC) = m;
+        if (r >= 0.0f) PF(h, 0x10) = r;
+        if ((c = PF(h, 8)) > PF(h, 0xC)) ((void (__thiscall *)(void*, float))0x446070)(h, PF(h, 0xC));
+    }
+    return L - 1;
+}
+/* v0.70: bring a (fresh) unit to the XP of another one (copy) or to a level (spawn); AddXP raises the level */
+static void ent_xpto(BYTE *e, float xp)
+{
+    BYTE *u; float d;
+    if (!ent_level(e)) return;
+    u = (BYTE *)P32(e, 0xC4); d = xp - PF(u, 0xE40);
+    if (d > 0) ((void (__thiscall *)(void*, float))0x43D000)(e, d);
+}
 static const char *ent_name(BYTE *e)
 {
     BYTE *db, *r; int idx; const char *s;
@@ -1831,7 +1963,22 @@ static float __fastcall hk_udmg(BYTE *u, void *edx, int a1, float a2, int a3, in
         if (cfg.onehit) r = 1e7f;
         else if (cfg.dmgm) r *= (float)dmg_mul[cfg.dmgm];
     }
+    if (u && u == g_U && r > 0 && cfg.dpd != DIF1) r *= dif_f[cfg.dpd] / 100.0f;   /* v0.71: difficulty, damage to the player */
     return r;
+}
+/* ---- v0.71: XP reward. Death of a unit (0x446140): each living damage dealer gets its share via
+   0x4463F8 "call 0x43D000" (ecx = E_dealer, float share) -> hk_killxp, x factor when the dealer is the player ---- */
+static void __fastcall hk_killxp(BYTE *e, void *edx, float x)
+{
+    if (e && e == g_E && cfg.dxp != DIF1) x *= dif_f[cfg.dxp] / 100.0f;
+    ((void (__thiscall *)(void*, float))0x43D000)(e, x);
+}
+static void patch_killxp(void)
+{
+    BYTE *p = (BYTE *)0x4463F8; DWORD op;
+    if (p[0] != 0xE8 || *(int *)(p + 1) != 0x43D000 - 0x4463FD) { logw("XP-Hook: Bytes passen nicht"); return; }
+    VirtualProtect(p, 5, 0x40, &op); *(int *)(p + 1) = (int)((BYTE *)hk_killxp - (p + 5)); VirtualProtect(p, 5, op, &op);
+    logw("XP-Hook 0x4463F8 aktiv");
 }
 static void patch_dmg(void)
 {
@@ -1960,7 +2107,18 @@ static void combat_requests(void)   /* from do_requests */
         for (k = 0; k < 3; k++) { int f = force_idx(rnm[k]); if (f >= 0) ent_hit(g_E, 0, 0, f); }
         scpy(g_msg, TR("DETECT-BUFFS GEWIRKT", "DETECTION BUFFS CAST")); g_msgt = 180; g_req_reveal = 0; }
     if (g_req_tgt) { BYTE *t = cur_target();
-        if (t) { ent_action(t, g_req_tgt); scpy(g_msg, g_req_tgt == 1 ? TR("ZIEL GETOETET", "TARGET KILLED") : g_req_tgt == 2 ? TR("ZIEL EINGEFROREN", "TARGET FROZEN") : TR("ZIEL BEKEHRT", "TARGET CONVERTED")); }
+        if (t && g_req_tgt == 6) {                  /* v0.70: level down */
+            int r = ent_lvldown(t);
+            if (r > 0) wsprintfA(g_msg, TR("ZIEL JETZT STUFE %d", "TARGET NOW LEVEL %d"), r);
+            else scpy(g_msg, r < 0 ? TR("ZIEL HAT KEINE STUFE", "TARGET HAS NO LEVEL") : TR("ZIEL SCHON STUFE 1", "TARGET ALREADY AT LEVEL 1"));
+        }
+        else if (t && g_req_tgt == 7) { g_copy_src = t; g_req_spawn = spn_n[cfg.spn]; }   /* v0.70: copy -> spawn code */
+        else if (t && g_req_tgt >= 4) {                  /* v0.69: level up (4 = +1, 5 = max) */
+            int r = ent_lvlup(t, g_req_tgt == 5);
+            if (r > 0) wsprintfA(g_msg, TR("ZIEL JETZT STUFE %d", "TARGET NOW LEVEL %d"), r);
+            else scpy(g_msg, r < 0 ? TR("ZIEL HAT KEINE STUFE", "TARGET HAS NO LEVEL") : TR("ZIEL SCHON MAX. STUFE", "TARGET ALREADY AT MAX LEVEL"));
+        }
+        else if (t) { ent_action(t, g_req_tgt); scpy(g_msg, g_req_tgt == 1 ? TR("ZIEL GETOETET", "TARGET KILLED") : g_req_tgt == 2 ? TR("ZIEL EINGEFROREN", "TARGET FROZEN") : TR("ZIEL BEKEHRT", "TARGET CONVERTED")); }
         else scpy(g_msg, TR("KEIN ZIEL (AUTO-ZIEL-TASTE)", "NO TARGET (AUTO TARGET KEY)"));
         g_msgt = 180; g_req_tgt = 0; }
     if (g_req_area) { BYTE **l; int n = area_list((float)k_rad[cfg.krad], &l), i, c = 0;
@@ -1982,6 +2140,8 @@ static void tab_fight(int x, int y, int w)
     TOG(TR("UNENDL. FEUERKRAFT", "INFINITE FIRE POWER"), infres, "InfiniteFirepower")
     TOG(TR("IMMER VOLLE LADUNG", "ALWAYS FULL CHARGE"), fullcharge, "FullCharge")
     TOG(TR("ZAUBER SOFORT GELADEN", "SPELLS CHARGE INSTANTLY"), instspell, "InstantSpells")
+    TOG(TR("ZAUBER-RAPIDFIRE (BLEIBT GEWAEHLT)", "SPELL RAPIDFIRE (STAYS SELECTED)"), rapid, "SpellRapidfire")
+    TOG(TR("  + DAUERFEUER (TASTE HALTEN)", "  + AUTO FIRE (HOLD KEY)"), rhold, "RapidfireHold")
 #undef TOG
     y += 4 * s;
     wsprintfA(l, TR("ZAUBER-/ANGRIFFSTEMPO x%d.%d (RAGE)", "SPELL/ATTACK SPEED x%d.%d (RAGE)"), atk_f[cfg.atkf] / 10, atk_f[cfg.atkf] % 10); text(x, y, l, 0xFFFFFFFF); y += lh;
@@ -2037,13 +2197,21 @@ static void tab_target(int x, int y, int w, int ingame)
           float d2 = dx * dx + dy * dy, d = d2 > 0 ? d2 : 0; int di;
           { float g = d > 1 ? d / 2 : 1; for (i = 0; i < 12; i++) g = (g + d / g) / 2; di = (int)g; }   /* square root without CRT */
           for (i = 0; i < 18 && q[i]; i++) nm[i] = q[i]; nm[i] = 0;
-          wsprintfA(l, TR("%s  HP %d/%d  ABST. %d", "%s  HP %d/%d  DIST %d"), nm, (int)hp, (int)mx, di); text(x, y, l, 0xFFFFFFFF);
+          wsprintfA(l, TR("%s  ST.%d  HP %d/%d  ABST. %d", "%s  LV%d  HP %d/%d  DIST %d"), nm, ent_level(t), (int)hp, (int)mx, di); text(x, y, l, 0xFFFFFFFF);
           if (mx > 0) { rect((float)x, (float)(y + 8 * s), (float)w, (float)(2 * s), 0x50FFFFFF); rect((float)x, (float)(y + 8 * s), w * (hp > 0 ? (hp < mx ? hp / mx : 1) : 0), (float)(2 * s), 0xFFFF5040); } }
       else text(x, y, TR("KEIN ZIEL (AUTO-ZIEL-TASTE DRUECKEN)", "NO TARGET (PRESS AUTO TARGET KEY)"), 0xFF909090);
       y += lh + 4 * s;
       if (button(x, y, tw3, lh, TR("TOETEN", "KILL"), t != 0)) g_req_tgt = 1;
       if (button(x + tw3 + 2 * s, y, tw3, lh, TR("EINFRIEREN", "FREEZE"), t != 0)) g_req_tgt = 2;
-      if (button(x + 2 * (tw3 + 2 * s), y, tw3, lh, TR("BEKEHREN", "CONVERT"), t != 0)) g_req_tgt = 3; }
+      if (button(x + 2 * (tw3 + 2 * s), y, tw3, lh, TR("BEKEHREN", "CONVERT"), t != 0)) g_req_tgt = 3;
+      y += lh + 3 * s;   /* v0.69: level up the target (monsters max. level 4 = 3 stars) */
+      { int lv = t ? ent_level(t) : 0;
+        if (button(x, y, tw3, lh, TR("-1 STUFE", "-1 LEVEL"), lv > 1)) g_req_tgt = 6;
+        if (button(x + tw3 + 2 * s, y, tw3, lh, TR("+1 STUFE", "+1 LEVEL"), lv > 0)) g_req_tgt = 4;
+        if (button(x + 2 * (tw3 + 2 * s), y, tw3, lh, TR("MAX. STUFE", "MAX LEVEL"), lv > 0)) g_req_tgt = 5; }
+      y += lh + 3 * s;   /* v0.70: spawn copies of the target (same type, same XP/level; count from tab SPAWN) */
+      wsprintfA(l, TR("ZIEL KOPIEREN: %d X (ANZAHL/ABSTAND WIE SPAWN)", "COPY TARGET: %d X (COUNT/DISTANCE AS SPAWN)"), spn_n[cfg.spn]);
+      if (button(x, y, w, lh, l, t != 0)) g_req_tgt = 7; }
     y += lh + 7 * s;
     sect(x, &y, w, TR("UMKREIS (OHNE ZIVILISTEN)", "AREA (NO CIVILIANS)"));
     wsprintfA(l, TR("RADIUS: %d", "RADIUS: %d"), k_rad[cfg.krad]); text(x, y, l, 0xFFFFFFFF);
@@ -2206,13 +2374,15 @@ static void tab_foes(int x, int y, int w, int h, int ingame)
     static const DWORD artc[5] = { 0, 0, 0xFF80C0FF, 0xFFFF8060, 0xFFE0E080 };
     char l[80]; int s = g_s, lh = 10 * s, rh = lh + 2 * s, y0 = y, rows, pages, i, ybot;
     sect(x, &y, w, TR("EINHEIT WAEHLEN", "SELECT UNIT"));
-    ybot = y0 + h - (12 * s + 2 * (lh + lh + 2 * s) + 4 * s + lh + 2 * s);   /* space for the lower part */
+    ybot = y0 + h - (12 * s + 3 * (lh + lh + 2 * s) + 4 * s + lh + 2 * s);   /* space for the lower part (v0.70: + level slider) */
     rows = (ybot - y - rh - 4 * s) / rh; if (rows < 3) rows = 3;
     pages = (NFOE + rows - 1) / rows; if (g_foepage >= pages) g_foepage = pages - 1; if (g_foepage < 0) g_foepage = 0;
     for (i = g_foepage * rows; i < NFOE && i < (g_foepage + 1) * rows; i++) {
         int ok = ingame ? foe_check(i) : 0, sel = i == cfg.foe, over = hit(x, y, w, rh - s);
         if (sel || over) rect((float)x, (float)y, (float)w, (float)(rh - s), sel ? 0xC0804018 : 0x60604020);
         text(x + 3 * s, y + 2 * s, foes[i].name, ok < 0 ? 0xFF606060 : sel ? 0xFFFFFFFF : 0xFFD0D0D0);
+        if (!lstrcmpiA(foes[i].name, "Silemakh"))   /* v0.68: end boss of Skarborr (user note) */
+            text(x + 3 * s + (slen(foes[i].name) + 1) * 6 * s, y + 2 * s, TR("(ENDBOSS SKARBORR)", "(SKARBORR END BOSS)"), ok < 0 ? 0xFF606060 : 0xFFFFC040);
         text(x + w - 3 * s - slen(artn[foes[i].art]) * 6 * s, y + 2 * s, ok < 0 ? TR("FEHLT", "MISSING") : artn[foes[i].art], ok < 0 ? 0xFF606060 : artc[foes[i].art]);
         if (over && g_click && ok >= 0 && !sel) { cfg.foe = i; ini_set("Spawn", "Unit", i); }
         y += rh;
@@ -2226,7 +2396,9 @@ static void tab_foes(int x, int y, int w, int h, int ingame)
     wsprintfA(l, TR("ANZAHL: %d", "COUNT: %d"), spn_n[cfg.spn]); text(x, y, l, 0xFFFFFFFF); y += lh;
     cfg.spn = slider(32, x + 3 * s, y + 3 * s, w - 6 * s, NSN, cfg.spn); y += lh + 2 * s;
     wsprintfA(l, TR("ABSTAND: %d", "DISTANCE: %d"), spd_d[cfg.spd]); text(x, y, l, 0xFFFFFFFF); y += lh;
-    cfg.spd = slider(128, x + 3 * s, y + 3 * s, w - 6 * s, NSD, cfg.spd); y += lh + 2 * s + 4 * s;
+    cfg.spd = slider(128, x + 3 * s, y + 3 * s, w - 6 * s, NSD, cfg.spd); y += lh + 2 * s;
+    wsprintfA(l, TR("STUFE: %d (%d STERNE)", "LEVEL: %d (%d STARS)"), cfg.spl + 1, cfg.spl); text(x, y, l, cfg.spl ? 0xFFFFC040 : 0xFFFFFFFF); y += lh;
+    cfg.spl = slider(8388608, x + 3 * s, y + 3 * s, w - 6 * s, 4, cfg.spl); y += lh + 2 * s + 4 * s;
     wsprintfA(l, TR("SPAWNEN: %d X %s", "SPAWN: %d X %s"), spn_n[cfg.spn], foes[cfg.foe].name);
     if (button(x, y, w, lh + 2 * s, l, ingame && foe_ok[cfg.foe] >= 0)) g_req_spawn = spn_n[cfg.spn];
 }
@@ -2243,7 +2415,7 @@ static const struct { int *v; const char *sec, *key; int nmax; } prof_f[] = {   
     { &cfg.bmult, "Combat", "BuffDuration", NBM }, { &cfg.onehit, "Combat", "OneHit", 0 }, { &cfg.dmgm, "Combat", "Damage", NDM },
     { &cfg.rngm, "Combat", "Range", NRM }, { &cfg.splm, "Combat", "Area", NRM },
     { &cfg.fly, "Cheats", "FlightSpeed", NFL },
-    { &cfg.nohlim, "Cheats", "NoHeightLimit", 0 },
+    { &cfg.nohlim, "Cheats", "NoHeightLimit", 0 }, { &cfg.rapid, "Cheats", "SpellRapidfire", 0 }, { &cfg.rhold, "Cheats", "RapidfireHold", 0 },
     { &cfg.climb, "Cheats", "ClimbSpeed", NCL },
 };
 #define NPF ((int)(sizeof(prof_f) / sizeof(prof_f[0])))
@@ -2319,17 +2491,194 @@ static void sect_stats(int x, int *py, int w, int ingame)
     *py = y + lh;
 }
 /* v0.51: tab EXTRA = profiles + statistics */
+/* ---- v0.71: tab DIFFICULTY (global). Damage to the player: hk_udmg; XP reward: hk_killxp; enemies (area_list = not own side,
+   not civilians) every 0.5 s: max HP = type MaxHP ([TI+0x20][0]) * (1 + 0.5 * (level - 1)) * factor (HP kept in proportion),
+   attack speed U+0xC7C, move speed U+0xC84, regeneration factor H+0x14 set when they are at 1.0 or at the previous factor
+   (values changed by buffs are left alone). Everything at 100 % = no writes. ---- */
+#define DFABS(v) ((v) < 0 ? -(v) : (v))
+/* ---- v0.73: invasions. GlobalWorld G = [App+0x1C]: +0x38 current Area*. Area: +0xAC name, +0x58/+0x64 linked areas,
+   Area::Invasion 0x518EE0 (thiscall, int size 0..2, Area *source) queues the monsters (from the source area's lairs);
+   0x512EE0(area) = sum of lair product counts (> 0 = can deliver monsters). Console "Invasion n" = 0x51B590(int*). ---- */
+static BYTE *inv_area(void)
+{
+    BYTE *g;
+    if (!g_app || !rd(g_app + 0x1C, 4) || !(g = (BYTE *)P32(g_app, 0x1C)) || !rd(g + 0x38, 4)) return 0;
+    g = (BYTE *)P32(g, 0x38);
+    return g && rd(g, 0x1B8) ? g : 0;
+}
+static int inv_start(int idx)   /* 1 = from a neighbour with lairs, 0 = console way (random neighbour), -1 = not in game */
+{
+    BYTE *a = inv_area(), **nb, *c[32]; int n, i, nc = 0;
+    if (!a || !g_U || idx < 0 || idx > 2) return -1;
+    n = (int)P32(a, 0x58); nb = (BYTE **)P32(a, 0x64);
+    if (n > 0 && n <= 64 && rd(nb, n * 4))
+        for (i = 0; i < n && nc < 32; i++) if (nb[i] && rd(nb[i], 0x1B8) && ((int (__thiscall *)(void*))0x512EE0)(nb[i]) > 0) c[nc++] = nb[i];
+    if (nc) { ((void (__thiscall *)(void*, int, void*))0x518EE0)(a, idx, c[GetTickCount() % (DWORD)nc]); return 1; }
+    { int v = idx; ((void (__cdecl *)(int*))0x51B590)(&v); }
+    return 0;
+}
+/* ---- v0.74: lairs. New lairs come only from the .lair sites of an area (Area::UpdateLairs 0x518D00); a living town
+   (Area+0x24, kind 2, 0x51DE40 > 0) blocks it for the whole area: 0x518DE6 "je" 74 1C -> EB 1C lifts that.
+   Build like console BuildLair 0x512950: new(0x80) 0x5C2E85, ctor 0x5927F0, init 0x5935F0(area, typeId, &pos, 0) retl 0x10,
+   pos = { 0x61D240, x, y, 0, 0, 0, 0, heading }. Lair types = unit types with lair block [desc+0x80] != 0
+   (+4 ProductionTime, +8 MonsterHoursToBuild, +0xC ProductRespawnDelay; tempo divides them, originals kept). ---- */
+static const short lt_f[] = { 100, 150, 200, 300, 500, 1000 };
+#define NLT 6
+static int g_lt[128], g_nlt, g_lsel, g_req_lair; static BYTE *g_ltdb;
+static float g_lorig[128][3]; static int g_lapplied = 100;
+static int lair_types(void)   /* refresh the list when the type DB changes */
+{
+    BYTE *db, *d; int n, i;
+    if (!g_app || !rd(g_app + 0x4C, 4) || !(db = (BYTE *)P32(g_app, 0x4C)) || !rd(db, 4)) return g_nlt = 0;
+    if (db == g_ltdb && g_nlt) return g_nlt;
+    g_ltdb = db; g_nlt = 0; g_lapplied = 100;
+    n = (int)P32(db, 0); if (n <= 0 || n > 4096) return 0;
+    for (i = 0; i < n && g_nlt < 128; i++) {
+        d = ((BYTE *(__thiscall *)(void*, int))0x446DF0)(db, i);
+        if (d && rd(d + 0x80, 4) && P32(d, 0x80) && rd((void *)P32(d, 0x80), 0x10) && rd(d, 4) && rd((void *)P32(d, 0), 2)) {
+            BYTE *l = (BYTE *)P32(d, 0x80);
+            g_lorig[g_nlt][0] = PF(l, 4); g_lorig[g_nlt][1] = PF(l, 8); g_lorig[g_nlt][2] = PF(l, 0xC);
+            g_lt[g_nlt++] = i;
+        }
+    }
+    return g_nlt;
+}
+static const char *lair_name(int k)
+{
+    BYTE *d;
+    if (k < 0 || k >= g_nlt || !g_ltdb) return "?";
+    d = ((BYTE *(__thiscall *)(void*, int))0x446DF0)(g_ltdb, g_lt[k]);
+    return d && rd(d, 4) && rd((void *)P32(d, 0), 2) ? (const char *)P32(d, 0) : "?";
+}
+static void lair_tick(void)
+{
+    static int lastnb = -1; BYTE *p = (BYTE *)0x518DE6; int k, f = lt_f[cfg.lairsp];
+    if (cfg.lairnb != lastnb && (p[0] == 0x74 || p[0] == 0xEB) && p[1] == 0x1C) {
+        DWORD op; VirtualProtect(p, 1, 0x40, &op); p[0] = cfg.lairnb ? 0xEB : 0x74; VirtualProtect(p, 1, op, &op); lastnb = cfg.lairnb;
+    }
+    if (!g_U || !lair_types() || f == g_lapplied) return;
+    for (k = 0; k < g_nlt; k++) {
+        BYTE *d = ((BYTE *(__thiscall *)(void*, int))0x446DF0)(g_ltdb, g_lt[k]), *l;
+        if (!d || !rd(d + 0x80, 4) || !(l = (BYTE *)P32(d, 0x80)) || !rd(l, 0x10)) continue;
+        PF(l, 4) = g_lorig[k][0] * 100.0f / f; PF(l, 8) = g_lorig[k][1] * 100.0f / f; PF(l, 0xC) = g_lorig[k][2] * 100.0f / f;
+    }
+    g_lapplied = f;
+}
+static int lair_build(int k)   /* 1 ok, 0 failed */
+{
+    BYTE *a = inv_area(), *o; DWORD pos[8];
+    if (!a || !g_E || !lair_types() || k < 0 || k >= g_nlt) return 0;
+    pos[0] = 0x61D240; ((float *)pos)[1] = PF(g_E, 0x144) + 30.0f; ((float *)pos)[2] = PF(g_E, 0x148);
+    pos[3] = pos[4] = pos[5] = pos[6] = 0; ((float *)pos)[7] = 0.0f;
+    if (!(o = ((BYTE *(__cdecl *)(DWORD))0x5C2E85)(0x80))) return 0;
+    o = ((BYTE *(__thiscall *)(void*))0x5927F0)(o);
+    ((void (__thiscall *)(void*, void*, int, void*, int))0x5935F0)(o, a, g_lt[k], pos, 0);
+    return 1;
+}
+static void diff_save(void)
+{
+    ini_set("Difficulty", "DamageToPlayer", cfg.dpd); ini_set("Difficulty", "EnemyHP", cfg.dhp); ini_set("Difficulty", "EnemyAttackSpeed", cfg.das);
+    ini_set("Difficulty", "EnemyMoveSpeed", cfg.dms); ini_set("Difficulty", "EnemyRegen", cfg.drg); ini_set("Difficulty", "XPReward", cfg.dxp);
+}
+static void diff_tick(void)
+{
+    static DWORD last; static float php = 1, pas = 1, pms = 1, prg = 1;
+    float fhp = dif_f[cfg.dhp] / 100.0f, fas = dif_f[cfg.das] / 100.0f, fms = dif_f[cfg.dms] / 100.0f, frg = dif_f[cfg.drg] / 100.0f;
+    DWORD now = GetTickCount(); BYTE **l; int n, i;
+    if (!g_U || !g_E || now - last < 500) return;
+    last = now;
+    if (fhp == 1 && php == 1 && fas == 1 && pas == 1 && fms == 1 && pms == 1 && frg == 1 && prg == 1) return;
+    n = area_list(1e9f, &l);
+    for (i = 0; i < n; i++) {
+        BYTE *e = l[i], *u = (BYTE *)P32(e, 0xC4), *h = (BYTE *)P32(e, 0xC8), *ti, *tv; float v;
+        if (!rd(u + 0xC7C, 0xC) || !rd(h, 0x18)) continue;
+        if (!(fhp == 1 && php == 1) && (ti = ((BYTE *(__thiscall *)(void*))0x43BD30)(e)) && rd(ti + 0x20, 4) && (tv = (BYTE *)P32(ti, 0x20)) && rd(tv, 4)) {
+            int L = ent_level(e); float base = PF(tv, 0) * (1.0f + 0.5f * (float)((L >= 1 && L <= 100 ? L : 1) - 1)), tg = base * fhp, mx = PF(h, 0xC);
+            if (base > 0 && mx > 0 && PF(h, 8) > 0 && DFABS(mx - tg) > 0.5f) { PF(h, 8) = PF(h, 8) / mx * tg; PF(h, 0xC) = tg; }
+        }
+        v = PF(u, 0xC7C); if (v != fas && (DFABS(v - pas) < 1e-4f || DFABS(v - 1.0f) < 1e-4f)) PF(u, 0xC7C) = fas;
+        v = PF(u, 0xC84); if (v != fms && (DFABS(v - pms) < 1e-4f || DFABS(v - 1.0f) < 1e-4f)) PF(u, 0xC84) = fms;
+        v = PF(h, 0x14);  if (v != frg && (DFABS(v - prg) < 1e-4f || DFABS(v - 1.0f) < 1e-4f)) PF(h, 0x14) = frg;
+    }
+    area_free();
+    php = fhp; pas = fas; pms = fms; prg = frg;
+}
+static void tab_diff(int x, int y, int w)
+{
+    static const char pre[4][6] = { { 1, 1, 2, 3, 1, 4 }, { 4, 4, 4, 4, 4, 4 }, { 7, 8, 6, 5, 8, 7 }, { 9, 10, 7, 6, 10, 9 } };   /* dpd dhp das dms drg dxp */
+    static const char *const pn[2][4] = { { "LEICHT", "NORMAL", "SCHWER", "ALBTRAUM" }, { "EASY", "NORMAL", "HARD", "NIGHTMARE" } };
+    char l[80]; int s = g_s, lh = 10 * s, sx = x + w * 11 / 20, sw = w - (sx - x) - 6 * s, bw = (w - 6 * s) / 4, k, *dv[6];
+    dv[0] = &cfg.dpd; dv[1] = &cfg.dhp; dv[2] = &cfg.das; dv[3] = &cfg.dms; dv[4] = &cfg.drg; dv[5] = &cfg.dxp;
+    sect(x, &y, w, TR("VOREINSTELLUNG", "PRESET"));
+    for (k = 0; k < 4; k++) {
+        int j, on = 1; for (j = 0; j < 6; j++) if (*dv[j] != pre[k][j]) on = 0;
+        if (button(x + k * (bw + 2 * s), y, bw, lh + 2 * s, pn[g_en][k], !on)) { for (j = 0; j < 6; j++) *dv[j] = pre[k][j]; diff_save(); }
+    }
+    y += lh + 8 * s;
+#define DROW(lbl, var, id) wsprintfA(l, lbl, dif_f[cfg.var]); text(x, y, l, cfg.var != DIF1 ? 0xFFFFFFFF : 0xFFA0A0A0); \
+    cfg.var = slider(id, sx, y + 3 * s, sw, NDIF, cfg.var); y += lh + 4 * s;
+    sect(x, &y, w, TR("SPIELER", "PLAYER"));
+    DROW(TR("SCHADEN AM SPIELER: %d %%", "DAMAGE TO PLAYER: %d %%"), dpd, 16777216)
+    y += 3 * s;
+    sect(x, &y, w, TR("ALLE GEGNER (AUCH NEUE)", "ALL ENEMIES (ALSO NEW ONES)"));
+    DROW(TR("LEBENSPUNKTE: %d %%", "HIT POINTS: %d %%"), dhp, 33554432)
+    DROW(TR("ANGRIFFSTEMPO: %d %%", "ATTACK SPEED: %d %%"), das, 67108864)
+    DROW(TR("LAUFTEMPO: %d %%", "MOVE SPEED: %d %%"), dms, 134217728)
+    DROW(TR("REGENERATION: %d %%", "REGENERATION: %d %%"), drg, 268435456)
+    y += 3 * s;
+    sect(x, &y, w, TR("BELOHNUNG", "REWARD"));
+    DROW(TR("XP FUER KILLS: %d %%", "XP FOR KILLS: %d %%"), dxp, 536870912)
+#undef DROW
+    y += 4 * s;
+    text(x, y, TR("GEGNER = ALLE NICHT EIGENEN, OHNE ZIVILISTEN.", "ENEMIES = ALL NOT OWN SIDE, NO CIVILIANS."), 0xFF909090); y += lh;
+    text(x, y, TR("WERTE VON BUFFS (Z.B. RAGE) BLEIBEN UNBERUEHRT.", "VALUES CHANGED BY BUFFS (E.G. RAGE) ARE KEPT."), 0xFF909090); y += lh + 6 * s;
+    {   /* v0.73: invasions of the current area (timers Area+0x18C.., rate +0x198, period +0x174.., group size +0x180..) */
+        static const char *const iz[2][3] = { { "KLEIN", "MITTEL", "GROSS" }, { "SMALL", "MEDIUM", "BIG" } };
+        BYTE *a = inv_area(); int k, hw3 = (w - 4 * s) / 3;
+        if (a && rd(a + 0xAC, 4) && rd((void *)P32(a, 0xAC), 2)) wsprintfA(l, TR("INVASION: %s", "INVASION: %s"), (const char *)P32(a, 0xAC));
+        else scpy(l, TR("INVASION (NUR IM SPIEL)", "INVASION (IN GAME ONLY)"));
+        sect(x, &y, w, l);
+        for (k = 0; k < 3; k++) {
+            char b[40]; int bx = x + k * (hw3 + 2 * s);
+            wsprintfA(b, TR("%s AUSLOESEN", "START %s"), iz[g_en][k]);
+            if (button(bx, y, hw3, lh, b, a != 0)) g_req_inv = k + 1;
+            if (a) {
+                float t = PF(a, 0x18C + k * 4), r = PF(a, 0x198), p = PF(a, 0x174 + k * 4);
+                if (p <= 0) scpy(b, TR("NIE VON SELBST", "NEVER BY ITSELF"));
+                else if (t > 0 && r > 0) wsprintfA(b, TR("IN %d S, ~%d MONSTER", "IN %d S, ~%d MONSTERS"), (int)(t / r), (int)PF(a, 0x180 + k * 4));
+                else wsprintfA(b, TR("PAUSIERT, ~%d MONSTER", "PAUSED, ~%d MONSTERS"), (int)PF(a, 0x180 + k * 4));
+                text(bx, y + lh + 2 * s, b, 0xFF909090);
+            }
+        }
+        y += 2 * lh + 6 * s;
+    }
+    {   /* v0.74: lairs */
+        int n, bw = 4 * 6 * s, bb = 12 * 6 * s;
+        sect(x, &y, w, TR("LAIRS", "LAIRS"));
+        n = toggle(x, y, w, TR("NEUE LAIRS TROTZ STADT", "NEW LAIRS DESPITE TOWN"), cfg.lairnb);
+        if (n != cfg.lairnb) { cfg.lairnb = n; ini_set("Difficulty", "LairsIgnoreTown", n); } y += lh + 3 * s;
+        n = g_U ? lair_types() : 0; if (g_lsel >= n) g_lsel = 0;
+        if (button(x, y, bw, lh, "<", n > 1)) g_lsel = (g_lsel + n - 1) % n;
+        text(x + bw + 3 * s, y + 2 * s, n ? lair_name(g_lsel) : TR("(NUR IM SPIEL)", "(IN GAME ONLY)"), 0xFFFFE0A0);
+        if (button(x + w - bb - 2 * s - bw, y, bw, lh, ">", n > 1)) g_lsel = (g_lsel + 1) % n;
+        if (button(x + w - bb, y, bb, lh, TR("HIER BAUEN", "BUILD HERE"), n > 0)) g_req_lair = g_lsel + 1;
+        y += lh + 4 * s;
+        wsprintfA(l, TR("LAIR-TEMPO (BAU + PRODUKTION): x%d.%d", "LAIR SPEED (BUILD + PRODUCTION): x%d.%d"), lt_f[cfg.lairsp] / 100, lt_f[cfg.lairsp] % 100 / 10);
+        text(x, y, l, cfg.lairsp ? 0xFFFFFFFF : 0xFFA0A0A0); y += lh;
+        cfg.lairsp = slider(1073741824, x + 3 * s, y + 3 * s, w - 6 * s, NLT, cfg.lairsp);
+    }
+}
 static void tab_extra(int x, int y, int w, int ingame)
 {
     sect_profiles(x, &y, w);
     sect_stats(x, &y, w, ingame);
 }
-#define NTABS 9
+#define NTABS 10
 static void ui(void)
 {
-    char l[96]; int s = g_s, pad = 5 * s, lh = 10 * s, w = 64 * 6 * s + 2 * pad, cw = w - 2 * pad, hh = lh + 2 * pad, th = lh + 4 * s, h, x0, y0, y, yc, ch, xa, t, ingame, dragw;
+    char l[96]; int s = g_s, pad = 5 * s, lh = 10 * s, w = 72 * 6 * s + 2 * pad, cw = w - 2 * pad, hh = lh + 2 * pad, th = lh + 4 * s, h, x0, y0, y, yc, ch, xa, t, ingame, dragw;
     static int prevbtn, dragdx, dragdy, prevtab;
-    static const char *const tabl[2][NTABS] = { { "DRACHE", "KAMPF", "ZIEL", "BUFFS", "WELT", "GEGNER", "ZAUBER", "TASTEN", "EXTRA" }, { "DRAGON", "COMBAT", "TARGET", "BUFFS", "WORLD", "SPAWN", "SPELLS", "KEYS", "EXTRA" } };
+    static const char *const tabl[2][NTABS] = { { "DRACHE", "KAMPF", "ZIEL", "BUFFS", "WELT", "GEGNER", "SCHWIERIG", "ZAUBER", "TASTEN", "EXTRA" }, { "DRAGON", "COMBAT", "TARGET", "BUFFS", "WORLD", "SPAWN", "DIFFICULTY", "SPELLS", "KEYS", "EXTRA" } };
     const char *const *tabs = tabl[g_en];
     g_click = g_mousemode && g_btn && !prevbtn && !g_drag; prevbtn = g_btn;
     ingame = g_U != 0;
@@ -2368,11 +2717,12 @@ static void ui(void)
       int gap = 6 * s, nch = 0, extra, tx = xa;
       for (t = 0; t < NTABS; t++) nch += slen(tabs[t]);
       extra = cw - (NTABS - 1) * gap - nch * 6 * s;
+      if (extra < NTABS * 2 * s) { gap = (cw - nch * 6 * s - NTABS * 2 * s) / (NTABS - 1); if (gap < s) gap = s; extra = cw - (NTABS - 1) * gap - nch * 6 * s; }   /* v0.71: 10 tabs */
       for (t = 0; t < NTABS; t++) {
         int tw = slen(tabs[t]) * 6 * s + (t == NTABS - 1 ? xa + cw - tx - slen(tabs[t]) * 6 * s : extra / NTABS), over = hit(tx, y, tw, th);
         rect((float)tx, (float)y, (float)tw, (float)th, t == cfg.tab ? 0xF0A05A20 : over ? 0xC0604020 : 0xA0302010);
         text(tx + (tw - slen(tabs[t]) * 6 * s) / 2, y + (th - 7 * s) / 2, tabs[t], t == cfg.tab ? 0xFFFFFFFF : 0xFFFFE0A0);
-        if (over && g_click && t != cfg.tab) { cfg.tab = t; ini_set("Overlay", "Tab", t); if (t != 7) g_capture = -1; }
+        if (over && g_click && t != cfg.tab) { cfg.tab = t; ini_set("Overlay", "Tab", t); if (t != 8) g_capture = -1; }   /* 8 = KEYS (v0.72) */
         tx += tw + gap;
       } }
     rect((float)xa, (float)(y + th), (float)cw, (float)s, 0xFFA05A20);
@@ -2385,9 +2735,10 @@ static void ui(void)
     case 3: tab_buffs(xa, yc, cw, ingame); break;
     case 4: tab_world(xa, yc, cw, ingame); break;
     case 5: tab_foes(xa, yc, cw, ch, ingame); break;
-    case 6: spell_menu(xa, yc, cw, ch); break;
-    case 7: key_menu(xa, yc, cw, ch); break;
-    case 8: tab_extra(xa, yc, cw, ingame); break;
+    case 6: tab_diff(xa, yc, cw); break;
+    case 7: spell_menu(xa, yc, cw, ch); break;
+    case 8: key_menu(xa, yc, cw, ch); break;
+    case 9: tab_extra(xa, yc, cw, ingame); break;
     case NTABS: tab_debug(xa, yc, cw); break;
     }
 
@@ -2405,6 +2756,9 @@ static void ui(void)
         if (g_save & 16) ini_set("Cheats", "AttackSpeed", cfg.atkf);
         if (g_save & 32) ini_set("Spawn", "Count", cfg.spn);
         if (g_save & 128) ini_set("Spawn", "Distance", cfg.spd);
+        if (g_save & 8388608) ini_set("Spawn", "Level", cfg.spl);
+        if (g_save & DIF_BITS) diff_save();
+        if (g_save & 1073741824) ini_set("Difficulty", "LairSpeed", cfg.lairsp);
         if (g_save & 256) ini_set("AutoTarget", "Range", cfg.aimrng);
         if (g_save & 512) ini_set("AutoTarget", "NearRadius", cfg.aimnear);
         if (g_save & 1024) ini_set("AutoTarget", "Angle", cfg.aimang);
@@ -2569,20 +2923,44 @@ static void do_requests(void)   /* call game functions outside of Begin/EndScene
     }
     if (g_req_spawn) {   /* 0x522FE0([App+0x44], name, kind, pos) - like console CreateMonster; height 0 like Populate */
         static const float dx[16] = { 1, .924f, .707f, .383f, 0, -.383f, -.707f, -.924f, -1, -.924f, -.707f, -.383f, 0, .383f, .707f, .924f };
-        int n = g_req_spawn, i, ok = 0, a0 = (int)(GetTickCount() & 15); const FOE *f = &foes[cfg.foe]; BYTE *mgr;
-        g_req_spawn = 0;
-        if (find_player() && rd(g_app + 0x44, 4) && (mgr = (BYTE *)P32(g_app, 0x44)) && foe_check(cfg.foe) > 0) {
+        int n = g_req_spawn, i, ok = 0, a0 = (int)(GetTickCount() & 15); FOE fc = foes[cfg.foe]; const FOE *f = &fc; BYTE *mgr, *cs = g_copy_src;
+        char cn[48]; float xpt = cfg.spl > 0 ? (float)(cfg.spl * cfg.spl * 500) : 0.0f;   /* v0.70: level L+1 needs L*L*500 XP */
+        g_req_spawn = 0; g_copy_src = 0;
+        if (cs) {                                   /* v0.70: copy the target: same type and side, same XP (= level) */
+            const char *q; int k;
+            if (!ent_ok(cs) || !(q = ent_name(cs)) || q[0] == '?') { scpy(g_msg, TR("ZIEL NICHT KOPIERBAR", "TARGET CANNOT BE COPIED")); g_msgt = 180; n = 0; }
+            else { for (k = 0; k < 47 && q[k]; k++) cn[k] = q[k]; cn[k] = 0;
+              fc.name = cn; fc.art = (int)P32(cs, 0x120); if (fc.art < 2 || fc.art > 4) fc.art = 3;
+            xpt = ent_level(cs) ? PF((BYTE *)P32(cs, 0xC4), 0xE40) : 0.0f; }
+        }
+        if (n <= 0) ;
+        else if (find_player() && rd(g_app + 0x44, 4) && (mgr = (BYTE *)P32(g_app, 0x44)) && (cs || foe_check(cfg.foe) > 0)) {
             float px = PF(g_E, 0x144), py = PF(g_E, 0x148), r = (float)spd_d[cfg.spd];
             for (i = 0; i < n; i++) {
                 int d = (a0 + i * 16 / (n < 16 ? n : 16)) & 15; float rr = r * (i < 16 ? 1.0f : 1.4f), p[3]; BYTE *e;
                 p[0] = px + dx[d] * rr; p[1] = py + dx[(d + 12) & 15] * rr; p[2] = 0;
                 e = ((BYTE *(__thiscall *)(void*, const char*, int, float*))0x522FE0)(mgr, f->name, f->art, p);
-                if (e) ok++;
+                if (e) { ok++; if (xpt > 0) ent_xpto(e, xpt); }
                 if (i == 0) { char b[160]; wsprintfA(b, "Spawn %s art=%d: spieler x=%d y=%d z=%d -> e=%08X z=%d", f->name, f->art, (int)px, (int)py, (int)PF(g_E, 0x14C),
                     (DWORD)e, e && rd(e + 0x14C, 4) ? (int)PF(e, 0x14C) : -9999); dlogw(b); }
             }
-            wsprintfA(g_msg, TR("%d X %s ERZEUGT", "%d X %s SPAWNED"), ok, f->name); g_msgt = 180;
+            if (cs) wsprintfA(g_msg, TR("%d X %s KOPIERT", "%d X %s COPIED"), ok, f->name);
+            else wsprintfA(g_msg, TR("%d X %s ERZEUGT (STUFE %d)", "%d X %s SPAWNED (LEVEL %d)"), ok, f->name, cfg.spl + 1);
+            g_msgt = 180;
         } else { scpy(g_msg, TR("SPAWNEN NICHT MOEGLICH", "SPAWN NOT POSSIBLE")); g_msgt = 180; }
+    }
+    if (g_req_lair) {   /* v0.74 */
+        int k = g_req_lair - 1; g_req_lair = 0;
+        if (lair_build(k)) wsprintfA(g_msg, TR("LAIR %s GEBAUT", "LAIR %s BUILT"), lair_name(k)); else scpy(g_msg, TR("LAIR BAUEN NICHT MOEGLICH", "CANNOT BUILD LAIR"));
+        g_msgt = 180;
+    }
+    if (g_req_inv) {   /* v0.73 */
+        int k = g_req_inv - 1, r = inv_start(k); static const char *const iz[2][3] = { { "KLEINE", "MITTLERE", "GROSSE" }, { "SMALL", "MEDIUM", "BIG" } };
+        g_req_inv = 0;
+        if (r < 0) scpy(g_msg, TR("INVASION NICHT MOEGLICH", "INVASION NOT POSSIBLE"));
+        else if (r) wsprintfA(g_msg, TR("%s INVASION GESTARTET", "%s INVASION STARTED"), iz[g_en][k]);
+        else wsprintfA(g_msg, TR("%s INVASION (NACHBARN OHNE LAIRS?)", "%s INVASION (NEIGHBOURS WITHOUT LAIRS?)"), iz[g_en][k]);
+        g_msgt = 180;
     }
     if (g_req_xp) {
         if (find_player() && g_E) { G_ADDXP(g_E, (float)g_req_xp); fmt_num(a, g_req_xp); wsprintfA(g_msg, TR("%s XP HINZUGEFUEGT", "%s XP ADDED"), a); g_msgt = 180; }
@@ -2698,6 +3076,6 @@ static void hook_iat(void)
 BOOL WINAPI DllMain(HMODULE h, DWORD reason, void *r)
 {
     (void)r;
-    if (reason == 1) { g_self = h; init_paths(); hook_iat(); hook_iat_di(); patch_energy(); patch_aim(); patch_reserve(); patch_climb(); patch_dmg(); patch_kills(); }
+    if (reason == 1) { g_self = h; init_paths(); hook_iat(); hook_iat_di(); patch_energy(); patch_aim(); patch_reserve(); patch_climb(); patch_rapid(); patch_dmg(); patch_killxp(); patch_kills(); }
     return 1;
 }
