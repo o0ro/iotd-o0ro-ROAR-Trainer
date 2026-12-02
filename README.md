@@ -1,22 +1,22 @@
 # ROAR Trainer – The I of the Dragon
 
-In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and spell cheats, auto target, buff control, travel and teleport, time of day and game speed, enemy spawner, difficulty (enemy strength, invasions, lairs), key mapper and profiles. Press **Page Up** in game to open the trainer (key can be changed).
+In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and spell cheats, target control, buff control, travel and teleport, time of day and game speed, enemy spawner, lair build and profiles. Press **Page Up** in game to open the trainer (key can be changed).
+
+> **Since v0.79 the quality-of-life functions are a separate mod: [ScaleUp](https://github.com/o0ro/iotd-o0ro-ScaleUp)** – difficulty (enemy strength, invasions, lairs despite town, lair speed), auto target settings, key mapper, buff display, no altitude limit, mission text and statistics. Trainer and ScaleUp run together.
 
 ![ROAR Trainer](screenshots/banner.jpg)
 
 ## Contents
 - [Requirements](#requirements) · [Installation](#installation) · [Usage](#usage)
 - [Functions](#functions)
-  - [DRAGON](#dragon) – god mode, stamina, food, altitude, flight / climb speed, XP, skill points, crystals, spell slots
+  - [DRAGON](#dragon) – god mode, stamina, food, flight / climb speed, XP, skill points, crystals, spell slots
   - [COMBAT](#combat) – fire power, charge, spell rapidfire, auto fire, damage, range, splash
-  - [TARGET](#target) – auto target, kill / freeze / convert, target level, copy target, area · [Target in game](#target-in-game)
-  - [BUFFS](#buffs) – freeze buffs, debuff immunity, duration, cast buff · [Buff display](#buff-display)
+  - [TARGET](#target) – kill / freeze / convert, target level, copy target, area · [Target in game](#target-in-game)
+  - [BUFFS](#buffs) – freeze buffs, debuff immunity, duration, cast buff
   - [WORLD](#world) – positions, travel, mission targets, detection, time of day, game speed, town
-  - [SPAWN](#spawn) – units, count, distance, level · [Unit list](#unit-list)
-  - [DIFFICULTY](#difficulty) – [Presets and sliders](#presets-and-sliders) · [Invasion](#invasion) · [Lairs](#lairs)
-  - [SPELLS](#spells) – give / remove spells · [Spell list](#spell-list)
-  - [KEYS](#keys) – trainer key, key mapper, repair controls
-  - [EXTRA](#extra) – profiles, statistics
+  - [SPAWN](#spawn) – units, count, distance, level, lair build · [Unit list](#unit-list)
+  - [SPELLS](#spells) – give / remove spells, reserve frames · [Spell list](#spell-list)
+  - [EXTRA](#extra) – trainer key, profiles
   - [Debug page](#debug-page-dbg)
 - [Files](#files) · [Settings](#settings-roarini) · [How it is loaded](#how-it-is-loaded)
 - [Build](#build) · [Changelog](#changelog) · [License](#license)
@@ -24,22 +24,25 @@ In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and s
 ## Requirements
 - **The I of the Dragon – English Steam version.** Other versions are not supported.
 - **[o0ro Modpatcher](https://github.com/o0ro/iotd-o0ro-Modpatcher) – required for installation.** It patches the game EXE so the mod is loaded.
-- Works together with the [Dragon GFX](https://github.com/o0ro/iotd-o0ro-Dragon-GFX) graphics mod.
+- **EmberSight** (comes with the Modpatcher) draws the menu. Without it the cheats from `roar.ini` keep working, but there is no menu.
+- Works together with the [Dragon GFX](https://github.com/o0ro/iotd-o0ro-Dragon-GFX) graphics mod and [ScaleUp](https://github.com/o0ro/iotd-o0ro-ScaleUp) (quality of life).
 
 ## Installation
 1. Extract the release ZIP (`roar.dll`) into the game folder.
-2. Run the **o0ro Modpatcher** and enable **Roar Trainer** (it makes the game load `roar.dll` instead of `DSOUND.dll`).
+2. Run the **o0ro Modpatcher** and enable **Roar Trainer** (it makes the game load `roar.dll` instead of `DSOUND.dll`; EmberSight is enabled with it).
 3. Start the game and press **Page Up**. On the first start the trainer creates the folder `roar_trainer-mod` with `roar.ini` (settings) and `roar.log`.
 
 The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 
 ## Usage
-- **Page Up** opens and closes the trainer (changeable in the KEYS tab).
-- Drag the header to move the window. Header buttons: **DE / EN** (language), **ZOOM − / +** (size), **DBG** (debug page).
+- **Page Up** opens and closes the trainer (changeable in the EXTRA tab).
+- Drag the header to move the window. Header buttons: **DE / EN** (language), **ZOOM − / +** (size), **DBG** (debug page). Language, zoom and window position are shared with the other mods and saved in `embersight-mod/embersight.ini`.
 - All switches and sliders are saved in `roar.ini` and restored on the next start.
 - Most functions need an active dragon (a loaded level).
 
 ## Functions
+
+> The menu screenshots were taken before v0.79. Since then the trainer has 8 tabs (DRAGON, COMBAT, TARGET, BUFFS, WORLD, SPAWN, SPELLS, EXTRA); the removed rows are in [ScaleUp](https://github.com/o0ro/iotd-o0ro-ScaleUp).
 
 ### DRAGON
 | Function | Description |
@@ -48,7 +51,6 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | God mode | Infinite HP |
 | Max. stamina | Stamina never drops |
 | Never hungry | Food stays full |
-| No altitude limit | Fly higher than the game allows |
 | Flight speed | ×1 – ×20 |
 | Climb speed | ×1 – ×10 (climb / descent acceleration and max. vertical speed) |
 | Experience | Give XP (adjustable amount) |
@@ -79,8 +81,6 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 ### TARGET
 | Function | Description |
 |---|---|
-| Auto target | Picks the target with the game's target key. Modes: standard (view direction), nearest first, farthest first, strongest (most HP), weakest (least HP) |
-| Range, near radius, view angle, min. distance | Fine-tune which enemies the auto target picks (or leave at game default) |
 | Current target | Name, HP, level and distance; **kill**, **freeze** or **convert** it |
 | Target level | **+1 level**, **max level** (monsters up to level 4 = 3 stars) or **−1 level** – the game's way: max HP, regeneration and XP when killed |
 | Copy target | Spawns copies of the targeted unit with the same type and level (count and distance from the SPAWN tab) |
@@ -102,14 +102,8 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Buff duration | Multiplier for the duration of your buffs |
 | Dispel debuffs | Removes all negative effects now |
 | Cast buff | Cast any buff on your dragon |
-| Buff display | Shows the remaining time of your buffs in game; position and size adjustable |
 
-<p align="center"><img src="screenshots/iotd_trainer_menu_tab_buff-01-display.png" width="700" alt="BUFFS tab with buff display"></p>
-
-#### Buff display
-| Buff display in game (middle left) |
-|---|
-| ![](screenshots/iotd_trainer_menu_tab_buff-02-display.jpg) |
+<p align="center"><img src="screenshots/iotd_trainer_menu_tab_buff-01-display.png" width="700" alt="BUFFS tab (before v0.79, with the buff display that is now in ScaleUp)"></p>
 
 
 ### WORLD
@@ -117,7 +111,6 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 |---|---|
 | Positions | 3 save / load slots for your position (current level only) |
 | Travel | Travel to another area without flying there |
-| Current mission | Mission text and target area |
 | Mission targets | Number of targets, teleport to the nearest one |
 | Detection buffs | Reveal monsters, lairs and mission targets – always on or cast now |
 | Time of day | Show current time and day, set a time, day speed STOP / ×0.5 – ×1000 |
@@ -134,6 +127,7 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 | Count, distance | How many and how far from the dragon |
 | Level | Spawned units start at level 1 – 4 |
 | Spawn | Units appear in a ring around the dragon |
+| Lair build | Builds a lair of the chosen type in front of the dragon |
 
 <p align="center"><img src="screenshots/iotd_trainer_menu_tab_spawn-01.png" width="500" alt="SPAWN tab"></p>
 
@@ -199,33 +193,6 @@ All units that can be spawned:
 | Malorik | Human |
 
 </details>
-
-### DIFFICULTY
-Global settings for all enemies. They apply to every enemy (not your own side, no civilians), also to newly spawned ones; values changed by buffs are kept.
-
-#### Presets and sliders
-| Function | Description |
-|---|---|
-| Presets | EASY, NORMAL, HARD, NIGHTMARE |
-| Damage to the player | 25 – 1000 % |
-| Enemy hit points | 25 – 1000 % (current HP are scaled with the maximum) |
-| Attack speed | 25 – 1000 % |
-| Move speed | 25 – 1000 % |
-| Regeneration | 25 – 1000 % |
-| XP for kills | 25 – 1000 % |
-
-#### Invasion
-| Function | Description |
-|---|---|
-| Small / medium / big | Starts an invasion in the current area now; the monsters come from the lairs of a neighbouring area |
-| Next invasion | Shows when the next invasion of each size is due and about how many monsters it brings |
-
-#### Lairs
-| Function | Description |
-|---|---|
-| New lairs despite town | A living town normally stops new lairs in its whole area – this switch lifts that block |
-| Build here | Builds a lair of the chosen type next to the dragon |
-| Lair speed | ×1 – ×10: build time, production time and respawn delay of all lair types |
 
 ### SPELLS
 | Function | Description |
@@ -550,21 +517,11 @@ All spells per list with the required level (– = no level):
 
 </details>
 
-### KEYS
-| Function | Description |
-|---|---|
-| Trainer key | Change the key that opens the trainer (default **Page Up**) |
-| Key mapper | Remap spell and weapon keys; a key that is already in use gets swapped. Reset single keys or all |
-| Repair controls | Restores the game's default key bindings |
-
-<p align="center"><img src="screenshots/iotd_trainer_menu_tab_keys.png" width="500" alt="KEYS tab"></p>
-
-
 ### EXTRA
 | Function | Description |
 |---|---|
+| Trainer key | Change the key that opens the trainer (default **Page Up**) |
 | Profiles 1–4 | Save and load combinations of switches and sliders. Names can be set in `roar.ini` (`[Profile1..4] Name=`) |
-| Statistics | Kills by the dragon, souls delivered, soul energy and play time – per session and total; reset button |
 
 <p align="center"><img src="screenshots/iotd_trainer_menu_tab_extra.png" width="500" alt="EXTRA tab"></p>
 
@@ -583,7 +540,7 @@ Detailed log in `roar.log` (targets, combat, effects, keys, spawn, spells) and D
 | `roar_trainer-mod/roar.log` | Log |
 
 ### Settings (roar.ini)
-Sections: `[Trainer]` (Key = virtual key code to open the menu, 33 = Page Up), `[Overlay]`, `[Cheats]`, `[Combat]`, `[AutoTarget]`, `[Buffs]`, `[Spells]`, `[World]`, `[Spawn]`, `[Difficulty]`, `[Keys]`, `[Profile1..4]`, `[Statistics]`, `[Debug]`. Everything can be changed in the in-game menu; INI files from versions before 0.59 (German names) are converted automatically.
+Sections: `[Trainer]` (Key = virtual key code to open the menu, 33 = Page Up), `[Overlay]` (last tab), `[Cheats]`, `[Combat]`, `[Spells]`, `[World]`, `[Spawn]`, `[Profile1..4]`, `[Debug]`. Since v0.79 the sections `[Keys]`, `[AutoTarget]`, `[Buffs]`, `[Difficulty]` and `[Statistics]` are no longer used (ScaleUp has its own `scaleup.ini`). Everything can be changed in the in-game menu; INI files from versions before 0.59 (German names) are converted automatically.
 
 ### How it is loaded
 `DSOUND.dll` is not removed. `roar.dll` works as a proxy and loads the real one itself, so the game sound works as before:

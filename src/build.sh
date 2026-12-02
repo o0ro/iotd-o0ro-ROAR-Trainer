@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p out
-printf 'LIBRARY kernel32.dll\nEXPORTS\nLoadLibraryA@4\nGetProcAddress@8\nGetSystemDirectoryA@8\nGetModuleFileNameA@12\nVirtualProtect@16\nVirtualQuery@12\nGetPrivateProfileIntA@16\nWritePrivateProfileStringA@16\nCreateFileA@28\nWriteFile@20\nReadFile@20\nCloseHandle@4\nGetFileAttributesA@4\nGetPrivateProfileStringA@24\nlstrcmpiA@8\nGetCurrentProcessId@0\nGetTickCount@0\nCreateDirectoryA@8\nQueryPerformanceCounter@4\nQueryPerformanceFrequency@4\n' > out/kernel32.def
+printf 'LIBRARY kernel32.dll\nEXPORTS\nLoadLibraryA@4\nGetModuleHandleA@4\nGetProcAddress@8\nGetSystemDirectoryA@8\nGetModuleFileNameA@12\nVirtualProtect@16\nVirtualQuery@12\nGetPrivateProfileIntA@16\nWritePrivateProfileStringA@16\nCreateFileA@28\nWriteFile@20\nReadFile@20\nCloseHandle@4\nGetFileAttributesA@4\nGetPrivateProfileStringA@24\nlstrcmpiA@8\nGetCurrentProcessId@0\nGetTickCount@0\nCreateDirectoryA@8\nQueryPerformanceCounter@4\nQueryPerformanceFrequency@4\n' > out/kernel32.def
 printf 'LIBRARY user32.dll\nEXPORTS\nGetAsyncKeyState@4\nGetKeyNameTextA@12\nMapVirtualKeyA@8\nGetForegroundWindow@0\nGetWindowThreadProcessId@8\nwsprintfA\n' > out/user32.def
 llvm-dlltool -m i386 -k -d out/kernel32.def -l out/kernel32.lib
 llvm-dlltool -m i386 -k -d out/user32.def -l out/user32.lib

@@ -2,6 +2,26 @@
 
 All notable changes. Newest first. Version numbers before 0.45 were plain build numbers (v1–v44).
 
+## 0.79 – 2026-12-02
+- Removed the quality-of-life functions; they are now in the separate mod ScaleUp (scaleup.dll): no altitude limit, auto target settings, tab DIFFICULTY (presets, damage to player, enemy values, XP reward, invasions, new lairs despite town, lair speed), tab KEYS (keymapper, repair controls), buff display, current mission text, statistics. The DirectInput hooks and the own overlay drawing are gone.
+- Kept: all cheats, reserve frames switch (tab SPELLS), lair build (now in tab SPAWN), profiles and the trainer key (tab EXTRA).
+- Tabs: DRAGON, COMBAT, TARGET, BUFFS, WORLD, SPAWN, SPELLS, EXTRA (saved tab is converted once, `[Overlay] TabOrder=2`).
+- Damage hook 0x43CA9D and soul hook 0x41619C are chainable: if ScaleUp hooked them first, the trainer calls ScaleUp instead of the game, so both mods run together.
+
+## 0.78 – 2026-12-02
+- EmberSight single mode (`[Overlay] Mode=0` in `embersight.ini`): Page Up opens and closes the ROAR TRAINER window again. In hub mode nothing changes.
+
+## 0.77 – 2026-12-01
+- No longer reads EmberSight state for the game speed: EmberSight pauses the game itself while it is open; the trainer speed setting applies again afterwards.
+
+## 0.76 – 2026-12-01
+- The menu is a window of the EmberSight hub (Insert opens EmberSight, button ROAR TRAINER); Page Up no longer opens it while EmberSight is loaded. While EmberSight pauses the game the trainer's game speed setting is not applied.
+
+## 0.75 – 2026-12-01
+- The menu runs on EmberSight (`embersight.dll`, shared overlay of all mods): EmberSight draws frame, header (DBG, DE/EN, ZOOM), tabs, footer and cursor and owns the overlay mouse; drawn at native resolution. Position, language and zoom in `embersight-mod\embersight.ini` (shared with all mods); `[Overlay] X/Y/Percent/Language` and `[Trainer] MouseSpeed` in roar.ini are no longer used.
+- The trainer no longer creates its own mouse device; the game mouse is blocked by EmberSight while the menu is open. Keymapper keyboard hooks unchanged.
+- Without EmberSight (Mod Patcher: EmberSight off) there is no menu; cheats from roar.ini and the buff display keep working.
+
 ## 0.74 – 2026-12-01
 - DIFFICULTY: new section LAIRS: switch NEW LAIRS DESPITE TOWN (a living town normally stops new lairs in its whole area), pick a lair type and BUILD HERE (next to the dragon), slider LAIR SPEED x1–x10 (build time, production time and respawn delay of all lair types). INI: `[Difficulty] LairsIgnoreTown`, `LairSpeed`.
 
