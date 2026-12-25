@@ -535,6 +535,10 @@ Everything in this tab is locked in network games.
 | JetMan | Switches to the hidden developer figure of the game next to the dragon: run, look with the mouse, shoot, jet pack, three weapons. The dragon waits and takes no damage. **FETCH THE DRAGON** moves the dragon to JetMan |
 | Wave mode | Monsters appear in a ring around the dragon; the next wave comes when the last one is dead. Waves get larger and stronger (higher level every 8 waves), every 5th wave has a leader. First wave, number of enemies, pause, distance and healing after a wave can be set. The best wave is saved. Ends with the button, when the dragon dies or the area changes |
 
+| JetMan next to the waiting dragon | JetMan |
+|---|---|
+| ![](screenshots/iotd_trainer_jetman-01.jpg) | ![](screenshots/iotd_trainer_jetman-02.jpg) |
+
 ### Network games
 While a network game runs ([NetWing](https://github.com/o0ro/iotd-o0ro-NetWing), host or client), functions that would only change the world on one PC are locked: travel, town, time of day, game speed, spawn, copy target, build lair, target level and the MODES tab. The menu shows a note; settings stay saved and apply again in single player. Cheats for the own dragon, damage, kill, freeze and convert keep working. `[Network] Guard=0` in `roar.ini` switches the guard off.
 
