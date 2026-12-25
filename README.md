@@ -17,7 +17,8 @@ In-game trainer for **The I of the Dragon** (`roar.dll`): god mode, combat and s
   - [SPAWN](#spawn) – units, count, distance, level, lair build · [Unit list](#unit-list)
   - [SPELLS](#spells) – give / remove spells, reserve frames · [Spell list](#spell-list)
   - [EXTRA](#extra) – trainer key, profiles
-  - [Debug page](#debug-page-dbg)
+  - [MODES](#modes) – transform, JetMan, wave mode
+  - [Debug page](#debug-page-dbg) · [Network games](#network-games)
 - [Files](#files) · [Settings](#settings-roarini) · [How it is loaded](#how-it-is-loaded)
 - [Build](#build) · [Changelog](#changelog) · [License](#license)
 
@@ -42,7 +43,7 @@ The Modpatcher makes a backup of `TheIOfTheDragon.exe` before every change.
 
 ## Functions
 
-> The menu screenshots were taken before v0.79. Since then the trainer has 8 tabs (DRAGON, COMBAT, TARGET, BUFFS, WORLD, SPAWN, SPELLS, EXTRA); the removed rows are in [ScaleUp](https://github.com/o0ro/iotd-o0ro-ScaleUp).
+> The menu screenshots were taken before v0.79. Since then the trainer has 9 tabs (DRAGON, COMBAT, TARGET, BUFFS, WORLD, SPAWN, SPELLS, EXTRA, MODES since v0.81); the removed rows are in [ScaleUp](https://github.com/o0ro/iotd-o0ro-ScaleUp).
 
 ### DRAGON
 | Function | Description |
@@ -525,6 +526,18 @@ All spells per list with the required level (– = no level):
 
 <p align="center"><img src="screenshots/iotd_trainer_menu_tab_extra.png" width="500" alt="EXTRA tab"></p>
 
+### MODES
+Everything in this tab is locked in network games.
+
+| Function | Description |
+|---|---|
+| Transform | Turns the dragon into one of the units of the SPAWN list, with the same functions the mission scripts use. The shape has twice its health, at least twice the health of the dragon. **BACK TO THE DRAGON** returns to the old dragon (level, spells and health unchanged). The trainer changes back by itself at half health, before saving, before a journey and when a network game starts |
+| JetMan | Switches to the hidden developer figure of the game next to the dragon: run, look with the mouse, shoot, jet pack, three weapons. The dragon waits and takes no damage. **FETCH THE DRAGON** moves the dragon to JetMan |
+| Wave mode | Monsters appear in a ring around the dragon; the next wave comes when the last one is dead. Waves get larger and stronger (higher level every 8 waves), every 5th wave has a leader. First wave, number of enemies, pause, distance and healing after a wave can be set. The best wave is saved. Ends with the button, when the dragon dies or the area changes |
+
+### Network games
+While a network game runs ([NetWing](https://github.com/o0ro/iotd-o0ro-NetWing), host or client), functions that would only change the world on one PC are locked: travel, town, time of day, game speed, spawn, copy target, build lair, target level and the MODES tab. The menu shows a note; settings stay saved and apply again in single player. Cheats for the own dragon, damage, kill, freeze and convert keep working. `[Network] Guard=0` in `roar.ini` switches the guard off.
+
 
 ### Debug page (DBG)
 Detailed log in `roar.log` (targets, combat, effects, keys, spawn, spells) and DirectSound timing. Off by default; version, hooks and errors are always logged.
@@ -540,7 +553,7 @@ Detailed log in `roar.log` (targets, combat, effects, keys, spawn, spells) and D
 | `roar_trainer-mod/roar.log` | Log |
 
 ### Settings (roar.ini)
-Sections: `[Trainer]` (Key = virtual key code to open the menu, 33 = Page Up), `[Overlay]` (last tab), `[Cheats]`, `[Combat]`, `[Spells]`, `[World]`, `[Spawn]`, `[Profile1..4]`, `[Debug]`. Since v0.79 the sections `[Keys]`, `[AutoTarget]`, `[Buffs]`, `[Difficulty]` and `[Statistics]` are no longer used (ScaleUp has its own `scaleup.ini`). Everything can be changed in the in-game menu; INI files from versions before 0.59 (German names) are converted automatically.
+Sections: `[Trainer]` (Key = virtual key code to open the menu, 33 = Page Up), `[Overlay]` (last tab), `[Cheats]`, `[Combat]`, `[Spells]`, `[World]`, `[Spawn]`, `[Modes]`, `[Waves]`, `[Network]`, `[Profile1..4]`, `[Debug]`. Since v0.79 the sections `[Keys]`, `[AutoTarget]`, `[Buffs]`, `[Difficulty]` and `[Statistics]` are no longer used (ScaleUp has its own `scaleup.ini`). Everything can be changed in the in-game menu; INI files from versions before 0.59 (German names) are converted automatically.
 
 ### How it is loaded
 `DSOUND.dll` is not removed. `roar.dll` works as a proxy and loads the real one itself, so the game sound works as before:

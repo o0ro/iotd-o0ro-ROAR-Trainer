@@ -2,6 +2,19 @@
 
 All notable changes. Newest first. Version numbers before 0.45 were plain build numbers (v1–v44).
 
+## 0.82 – 2026-12-25
+- Less work per frame: all 256 keys were asked from Windows in every frame, now only while the trainer key is being changed. Not tested in the game yet.
+
+## 0.81 – 2026-12-25
+- New tab MODES (`[Overlay] TabOrder=3`, the saved tab is converted once). Everything in it is locked in network games. Not tested in the game yet.
+- Transform: turns the dragon into one of the units of the SPAWN list, with the same functions the mission script uses. The shape has twice its health, but at least twice the health of the dragon. BACK TO THE DRAGON returns to the old dragon (level, spells and health unchanged). The trainer changes back by itself at half health (the game's own script limit SetMinHPLimit keeps the shape from dying), before saving, before a journey and when a network game starts. If a mission transforms the player at the same time, the stored dragon is put back into the store. `[Modes] Shape`.
+- JetMan: switches to the hidden developer figure of the game (console command JetMan) next to the dragon: run, look with the mouse, shoot, jet pack, three weapons. The dragon waits and takes no damage. BACK TO THE DRAGON ends it, FETCH THE DRAGON also moves the dragon to JetMan.
+- Wave mode: monsters appear in a ring around the dragon, the next wave comes after the last one is dead. The waves get larger, the monsters stronger (types by XP value, higher level every 8 waves), every 5th wave has a leader. First wave, number of enemies, pause, distance and healing after a wave can be set; units that get lost come back into the ring. The best wave is saved. Ends with the button, when the dragon dies and when the area changes. `[Waves] StartWave, Amount, Pause, Distance, HealAfterWave, Best`.
+- Hold to fire does nothing while JetMan is active.
+
+## 0.80 – 2026-12-25
+- Network game guard: while a network game runs (host or client), functions that would only change the world on one PC are locked: travel to another area, town (level, energy, soul factor), time of day, game speed, spawn, copy target, build lair, target level. The menu shows a note; settings stay saved and apply again in single player. Cheats for the own dragon, damage, kill, freeze and convert keep working. `[Network] Guard=0` in `roar.ini` switches the guard off.
+
 ## 0.79 – 2026-12-02
 - Removed the quality-of-life functions; they are now in the separate mod ScaleUp (scaleup.dll): no altitude limit, auto target settings, tab DIFFICULTY (presets, damage to player, enemy values, XP reward, invasions, new lairs despite town, lair speed), tab KEYS (keymapper, repair controls), buff display, current mission text, statistics. The DirectInput hooks and the own overlay drawing are gone.
 - Kept: all cheats, reserve frames switch (tab SPELLS), lair build (now in tab SPAWN), profiles and the trainer key (tab EXTRA).

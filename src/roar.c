@@ -26,7 +26,7 @@
  *   Counter/required U+0xC1C/C20 (red), C24/C28 (green), C2C/C30 (blue); dragon colour U+0xE18 (1 blue, 2 red, 3 black)
  *
  * Built without CRT: clang --target=i686-pc-windows-msvc, lld-link (see build.sh). */
-#define ROAR_VER "0.79"             /* in menu header and log; increase on every build */
+#define ROAR_VER "0.82"             /* in menu header and log; increase on every build */
 #define ROAR_DIR "roar_trainer-mod"  /* subfolder in InstallDir: roar.ini, roar.log, src */
 
 typedef unsigned long DWORD; typedef int BOOL; typedef void *HANDLE, *HMODULE, *HWND;
@@ -245,7 +245,16 @@ static const int cp_steps[] = { 1, 2, 5, 10, 25, 50, 100 };
 #define NCP 7
 static int g_en;   /* language: 0 = German, 1 = English */
 #define TR(de, en) (g_en ? (en) : (de))
-static struct { int key, visible, x, y, scale, pct, god, infres, fullcharge, instspell, stamina, nohunger, xpstep, cpstep, mspeed, townf, enstep, atkf, tab, foe, spn, spd,  resfix, bfreeze, debimm, reveal, bmult, cbuf, onehit, dmgm, rngm, splm, krad, fly, tfreeze, gsp, tdi, climb, rapid, rhold, spl; } cfg;
+static struct { int key, visible, x, y, scale, pct, god, infres, fullcharge, instspell, stamina, nohunger, xpstep, cpstep, mspeed, townf, enstep, atkf, tab, foe, spn, spd,  resfix, bfreeze, debimm, reveal, bmult, cbuf, onehit, dmgm, rngm, splm, krad, fly, tfreeze, gsp, tdi, climb, rapid, rhold, spl,
+                tfu, wvst, wvamt, wvpau, wvdst, wvheal, wvbest; } cfg;   /* v0.81: tab MODES */
+static const short wv_st[] = { 1, 5, 10, 15, 20, 25 };      /* first wave */
+#define NWS 6
+static const short wv_amt[] = { 50, 75, 100, 150, 200 };    /* number of enemies in percent */
+#define NWA 5
+static const short wv_pau[] = { 5, 10, 20, 30, 60 };        /* seconds between two waves */
+#define NWP 5
+static const short wv_dst[] = { 60, 90, 120, 160, 200 };    /* distance of the enemies when they appear */
+#define NWD 5
 static const int town_f[] = { 1, 2, 3, 5, 10, 25, 100 };
 #define NTF 7
 static const int en_steps[] = { 100, 500, 1000, 2500, 5000, 10000, 25000, 100000 };
@@ -280,6 +289,7 @@ static const int spd_d[] = { 15, 30, 60, 100, 200 };
 static int ini_int(const char *sec, const char *k, int def) { return (int)GetPrivateProfileIntA(sec, k, def, g_ini); }
 static void ini_set(const char *sec, const char *k, int v) { char b[16]; wsprintfA(b, "%d", v); WritePrivateProfileStringA(sec, k, b, g_ini); }
 
+static int g_guard = 1, g_netlock;   /* v0.80: network game guard, 1 host / 2 client = world functions locked (net_tick) */
 static struct { char area[48]; void *aobj; float x, y, head; int hasHead; } g_slot[3];   /* memory only, bound to the area object */
 
 /* ---- v0.59: INI names are English. Up to v0.58 sections/keys were German: take old entries over once
@@ -371,7 +381,9 @@ static void init_paths(void)
         static const char tm[11] = { 0, 1, 2, 3, 4, 5, 7, 8, 9, 6, 10 };   /* v0.72: DIFFICULTY moved next to SPAWN (old 6..9 -> new) */
         static const char tm2[11] = { 0, 1, 2, 3, 4, 5, 5, 6, 7, 7, 8 };   /* v0.79: DIFFICULTY and KEYS removed (moved to ScaleUp) */
         if (to < 2) { if (cfg.tab < 0 || cfg.tab > 10) cfg.tab = 0; if (!to) cfg.tab = tm[cfg.tab]; cfg.tab = tm2[cfg.tab];
-            ini_set("Overlay", "Tab", cfg.tab); ini_set("Overlay", "TabOrder", 2); } }
+            ini_set("Overlay", "Tab", cfg.tab); ini_set("Overlay", "TabOrder", 2); }
+        if (to < 3) { if (cfg.tab == 8) cfg.tab = 9;   /* v0.81: new tab MODES at 8, the debug page moves to 9 */
+            ini_set("Overlay", "Tab", cfg.tab); ini_set("Overlay", "TabOrder", 3); } }
     cfg.god = ini_int("Cheats", "Godmode", 0);
     cfg.infres = ini_int("Cheats", "InfiniteFirepower", 0);
     cfg.fullcharge = ini_int("Cheats", "FullCharge", 0);
@@ -397,10 +409,16 @@ static void init_paths(void)
     cfg.spn = ini_int("Spawn", "Count", 0); if (cfg.spn < 0 || cfg.spn >= NSN) cfg.spn = 0;
     cfg.spd = ini_int("Spawn", "Distance", 1); if (cfg.spd < 0 || cfg.spd >= NSD) cfg.spd = 1;
     cfg.spl = ini_int("Spawn", "Level", 0); if (cfg.spl < 0 || cfg.spl > 3) cfg.spl = 0;   /* index 0..3 = level 1..4 */
+    /* v0.81 */
+#define LDM(v, sec, k, def, nmax) cfg.v = ini_int(sec, k, def); if (cfg.v < 0 || cfg.v >= nmax) cfg.v = def;
+    LDM(tfu, "Modes", "Shape", 0, NFOE) LDM(wvst, "Waves", "StartWave", 0, NWS) LDM(wvamt, "Waves", "Amount", 2, NWA) LDM(wvpau, "Waves", "Pause", 2, NWP)
+    LDM(wvdst, "Waves", "Distance", 2, NWD) LDM(wvheal, "Waves", "HealAfterWave", 0, 2) LDM(wvbest, "Waves", "Best", 0, 10000)
+#undef LDM
     cfg.resfix = ini_int("Spells", "ReserveFrames", 1);
     g_en = ini_int("Overlay", "Language", 0) ? 1 : 0;
     g_dbglog = ini_int("Debug", "Log", 0);
     g_dsmeas = ini_int("Trainer", "DSoundTiming", 0);
+    g_guard = ini_int("Network", "Guard", 1);
     cfg.bfreeze = ini_int("Combat", "FreezeBuffs", 0); cfg.debimm = ini_int("Combat", "DebuffImmune", 0); cfg.reveal = ini_int("Combat", "Reveal", 0);
     cfg.onehit = ini_int("Combat", "OneHit", 0); cfg.cbuf = ini_int("Combat", "Buff", 0);
 #define LDK(v, k, nmax) cfg.v = ini_int("Combat", k, 0); if (cfg.v < 0 || cfg.v >= nmax) cfg.v = 0;
@@ -448,6 +466,20 @@ static int find_player(void)
     return 1;
 }
 
+/* v0.80: network game guard ([Network] Guard, default 1). Town, time of day, area travel, spawned units, lairs and unit
+   levels are changed on this PC only, which splits the worlds of the players. Functions for the own dragon stay on.
+   Session = holder [App+0x18]: +0 server, or +4 client that is connected (+0x84). Same test as IsNetGame 0x46A3C0 without
+   its "world is running" part, so the guard is already on while a network game loads. Both are freed by LeaveGame 0x46B090. */
+static void net_tick(void)
+{
+    static int last; BYTE *h, *c; int n = 0;
+    if (g_guard && g_app && rd(g_app + 0x18, 4) && (h = (BYTE *)P32(g_app, 0x18)) && rd(h, 8)) {
+        if (P32(h, 0)) n = 1;
+        else if ((c = (BYTE *)P32(h, 4)) && rd(c + 0x84, 4) && P32(c, 0x84)) n = 2;
+    }
+    if (n != last) logw(n == 1 ? "Netzspiel (Host): Welt-Funktionen gesperrt" : n ? "Netzspiel (Client): Welt-Funktionen gesperrt" : "Netzspiel beendet: Welt-Funktionen wieder frei");
+    g_netlock = last = n;
+}
 static void *g_aobj;   /* current area object */
 static const char *cur_area(void)
 {
@@ -476,7 +508,7 @@ static int patch_call(DWORD at, DWORD orig, void *hook, DWORD *next, const char 
 typedef void (__thiscall *PFN_AE)(void*, float);
 static DWORD g_energy_next = 0x513350;
 static void __fastcall hk_addenergy(void *area, void *edx, float e)   /* only soul delivery (0x4160D0), once per soul */
-{ ((PFN_AE)g_energy_next)(area, e * (float)town_f[cfg.townf]); }
+{ ((PFN_AE)g_energy_next)(area, g_netlock ? e : e * (float)town_f[cfg.townf]); }
 static void patch_energy(void) { patch_call(0x41619C, 0x513350, (void *)hk_addenergy, &g_energy_next, "Stadt-Energie-Hook"); }
 static void patch_reserve(void);
 static BYTE *cur_town(void)
@@ -514,11 +546,12 @@ static BYTE *world_time(void)   /* W = [App+0xA8]: +0x58 time of day (double s),
    SELECT (left mouse, action 0x70, 0x4BC28B): 0x4D22D0([app+0x40], pressed), then 0x4CF650([app+0x40], 1);
      double click (< 0.3 s, < 3 px, last time cursor+0xE0) is defeated by clearing cursor+0xE0 before a press. ---- */
 static int fg_game(void);
+static int g_jmprot;                                /* v0.81: JetMan is active, see tab MODES */
 static void rapid_hold(void)
 {
     static int ph, wait, src;                       /* ph 0 idle, 1 released (cast issued), 2 waiting for ready */
     BYTE *P, *Q, *cur; int k, m;
-    if (!cfg.rapid || !cfg.rhold || !g_U || !g_app || cfg.visible || !fg_game()) { ph = 0; return; }
+    if (!cfg.rapid || !cfg.rhold || !g_U || !g_app || cfg.visible || g_jmprot || !fg_game()) { ph = 0; return; }
     k = (GetAsyncKeyState(0x20) & 0x8000) || (GetAsyncKeyState(0x09) & 0x8000);
     m = (GetAsyncKeyState(0x01) & 0x8000) != 0;
     if (!k && !m) { ph = 0; return; }
@@ -556,7 +589,8 @@ static void tick_extra(void)
     static float base, lastw; static BYTE *lastU; static int lastf;
     BYTE *w;
     if ((w = world_time())) {                                    /* freeze time of day: reset the value after the game advanced it */
-        if (cfg.tfreeze) { if (!g_tday_hold) { g_tday_held = PD(w, 0x58); g_tday_hold = 1; } PD(w, 0x58) = g_tday_held; }
+        if (g_netlock) { g_tday_hold = 0; g_tday_last = PD(w, 0x58); }   /* v0.80 */
+        else if (cfg.tfreeze) { if (!g_tday_hold) { g_tday_held = PD(w, 0x58); g_tday_hold = 1; } PD(w, 0x58) = g_tday_held; }
         else {                                                   /* v0.58: scale the increase since the last frame by the factor (not for jumps >= 1 h) */
             static BYTE *lw; double t = PD(w, 0x58), d = t - g_tday_last;
             g_tday_hold = 0;
@@ -566,11 +600,11 @@ static void tick_extra(void)
     }
     {   /* v0.56: game speed. G = [App+0x5C]; main loop 0x46D90A: time speed = 0x4E6050() = [G+0x45D8] step x [G+0x392C] TimeSpeed (default 2.0).
          * Game: step 0..1 in 0.25 steps (0x4EB970/0x4EB9FA, plus clamps >1 to 1), nothing is clamped above that. */
-        static int held; BYTE *G;
+        static int held; BYTE *G; int sp = g_netlock ? 0 : cfg.gsp;   /* v0.80: like OFF in a network game */
         if (g_app && rd(g_app + 0x5C, 4) && (G = (BYTE *)P32(g_app, 0x5C)) && rd(G + 0x392C, 4) && rd(G + 0x45D8, 4)) {
             float ts = PF(G, 0x392C);
             if (ts > 0.01f && ts < 100.0f) {
-                if (cfg.gsp) { PF(G, 0x45D8) = cfg.gsp < 0 ? 0.0f : (float)cfg.gsp / 100.0f / ts; held = 1; }   /* 0 = frozen like the game pause (0x4E60C3) */
+                if (sp) { PF(G, 0x45D8) = sp < 0 ? 0.0f : (float)sp / 100.0f / ts; held = 1; }   /* 0 = frozen like the game pause (0x4E60C3) */
                 else if (held) { PF(G, 0x45D8) = 1.0f / ts; held = 0; }   /* switched off -> 100 % */
             }
         }
@@ -690,8 +724,9 @@ static void vk_label(int vk, char *out)   /* name of a VK key for display */
 }
 static void km_capture_poll(void)
 {
-    static BYTE prev[256]; int vk;
-    if (g_capture < 0) { for (vk = 0; vk < 256; vk++) prev[vk] = (GetAsyncKeyState(vk) & 0x8000) != 0; return; }
+    static BYTE prev[256]; static int armed; int vk;
+    if (g_capture < 0) { armed = 0; return; }   /* only ask Windows for all keys while a key is being assigned (was every frame) */
+    if (!armed) { armed = 1; for (vk = 0; vk < 256; vk++) prev[vk] = (GetAsyncKeyState(vk) & 0x8000) != 0; return; }
     for (vk = 8; vk < 256; vk++) {
         int d = (GetAsyncKeyState(vk) & 0x8000) != 0;
         if (d && !prev[vk] && !(vk >= 0x10 && vk <= 0x12) && vk != cfg.key) {
@@ -1252,6 +1287,7 @@ static void ent_action(BYTE *e, int what)
 /* ---- damage hook ---- */
 typedef float (__thiscall *PFN_UDMG)(void*, int, float, int, int, void*, int, int);
 static DWORD g_udmg_next = 0x4221F0;
+
 static float __fastcall hk_udmg(BYTE *u, void *edx, int a1, float a2, int a3, int a4, void *att, int a6, int a7)
 {
     float r = ((PFN_UDMG)g_udmg_next)(u, a1, a2, a3, a4, att, a6, a7);   /* v0.79: game or ScaleUp (damage to the player) */
@@ -1259,6 +1295,7 @@ static float __fastcall hk_udmg(BYTE *u, void *edx, int a1, float a2, int a3, in
         if (cfg.onehit) r = 1e7f;
         else if (cfg.dmgm) r *= (float)dmg_mul[cfg.dmgm];
     }
+    if (g_jmprot && u && u == g_U && r > 0) r = 0;   /* v0.81: the dragon waits while JetMan is active */
     return r;
 }
 static void patch_dmg(void) { patch_call(0x43CA9D, 0x4221F0, (void *)hk_udmg, &g_udmg_next, "Schaden-Hook"); }
@@ -1526,7 +1563,7 @@ static void tab_world(int x, int y, int w, int ingame)
         y += lh + 4 * s;
         hsel = slider(262144, x + 3 * s, y + 3 * s, w - sbw - 12 * s, 24, hsel);
         wsprintfA(l, TR("%02d:00 SETZEN", "SET %02d:00"), hsel);
-        if (button(x + w - sbw, y, sbw, lh, l, wt != 0)) { double t = PD(wt, 0x58); int day = (int)(t / 86400.0);
+        if (button(x + w - sbw, y, sbw, lh, l, wt != 0 && !g_netlock)) { double t = PD(wt, 0x58); int day = (int)(t / 86400.0);
             PD(wt, 0x58) = (double)day * 86400.0 + hsel * 3600.0; g_tday_held = g_tday_last = PD(wt, 0x58);
             wsprintfA(g_msg, TR("TAGESZEIT %02d:00", "TIME OF DAY %02d:00"), hsel); g_msgt = 180; }
         y += lh + 4 * s;
@@ -1630,6 +1667,298 @@ static void tab_foes(int x, int y, int w, int h, int ingame)
 
 
 
+/* ======================================================================= */
+/* v0.81: tab MODES: transform, JetMan, waves                                */
+/* Game functions and rules: claude\analyse\verwandeln.md. Locked in a       */
+/* network game; everything runs in do_requests (game thread, Present).      */
+/* ======================================================================= */
+static int g_req_tf, g_req_jm, g_req_wv;   /* 1 transform, 2 back - 1 JetMan on, 2 off, 3 off and fetch the dragon - 1 waves on, 2 off */
+static BYTE *game_obj(void) { BYTE *g; return g_app && rd(g_app + 0x44, 4) && (g = (BYTE *)P32(g_app, 0x44)) && rd(g, 0x34) ? g : 0; }
+static int transformed(void) { BYTE *w; return g_app && rd(g_app + 0x1C, 4) && (w = (BYTE *)P32(g_app, 0x1C)) && rd(w + 0x28, 4) && P32(w, 0x28); }   /* the real dragon is stored in the world object */
+static BYTE *jm_ent(void) { BYTE *g = game_obj(); return g ? (BYTE *)P32(g, 0x30) : 0; }
+static int world_runs(void) { return g_app && rd(g_app + 0xA0, 0x50) && P32(g_app, 0xA8) && P32(g_app, 0xA8) == P32(g_app, 0xAC); }
+static int change_pending(void) { return (int)P32(g_app, 0xD0) > 0 || (int)P32(g_app, 0xDC) > 0 || P8(g_app, 0xE0); }   /* save, load or area change ordered; the main loop (0x46C9EE) does it after Present */
+static int must_end(void)   /* the dragon has to be back before the game saves (+0xD0, +0xD4 = 1) or changes the area (+0xDC), also from its menu */
+{
+    return g_netlock || g_req_areatp || (g_app && rd(g_app + 0xA0, 0x50) && ((int)P32(g_app, 0xDC) > 0 || ((int)P32(g_app, 0xD0) > 0 && P32(g_app, 0xD4))));
+}
+static int mode_ready(void)   /* world runs, no tutorial, no dialog, dragon alive */
+{
+    BYTE *h;
+    if (!world_runs() || !g_P || !g_U || !g_E || !g_H || !game_obj() || g_netlock || P8(g_app, 0xA1) || change_pending()) return 0;
+    if (!rd(g_app + 0x5C, 4) || !(h = (BYTE *)P32(g_app, 0x5C)) || !rd(h + 0x35EC, 4) || P32(h, 0x35EC)) return 0;
+    return PF(g_H, 8) > 0 && !(P8(g_E, 0x38) & 1) && cur_area() != 0;
+}
+static void game_msg(const char *t, float sec)   /* centered text line of the game: 0x4F1F40(hud, group, text, y in pixels, fade in, time, fade out); 0x4E7C10 removes a group */
+{
+    BYTE *h, *r; float y = 95.0f;
+    if (!rd(g_app + 0x5C, 4) || !(h = (BYTE *)P32(g_app, 0x5C))) return;
+    if ((r = (BYTE *)P32(g_app, 8)) && rd(r + 0x518, 4) && (int)P32(r, 0x518) > 0) y = 95.0f * (float)(int)P32(r, 0x518) / 600.0f;   /* above the game's own "new ability" lines */
+    ((void (__thiscall *)(void*, DWORD, float, float))0x4E7C10)(h, 0x100000, 0, 0);
+    ((void (__thiscall *)(void*, DWORD, const char*, float, float, float, float))0x4F1F40)(h, 0x100000, t, y, 0.4f, sec, 0.6f);
+}
+static void ent_destroy(BYTE *e) { if (e && rd(e, 0x40) && P32(e, 0xC) && !(P8(e, 0x38) & 1)) ((void (__fastcall *)(void*))0x572340)(e); }   /* +0xC = 0: already removed from the entity table */
+
+/* --- transform: like the mission script (CreateEntity, TemporaryTransmutePlayerInto 0x42B8F0, BackUpRealPlayer 0x42B940,
+   TransmutePlayerBack 0x42CA40, DestroyEntity). Own shapes are recognised by the type: the missions use types that are not in foes[]. --- */
+static int foe_index(const char *n) { int i; for (i = 0; i < NFOE; i++) if (!lstrcmpiA(foes[i].name, n)) return i; return -1; }
+static int tf_own(void) { return transformed() && g_E && foe_index(ent_name(g_E)) >= 0; }
+static struct { DWORD unit, hp, shape, id; char type[48]; } tfs;
+static BYTE *ent_byid(DWORD id);
+static void tf_guard(int own)   /* a mission that transforms the player too would overwrite the stored dragon with our shape: put the dragon back into the store */
+{
+    BYTE *w, *e; const char *n; int i;
+    if (!transformed()) {                            /* dragon again; if a mission did that, our shape is still there */
+        if (tfs.unit && (e = ent_byid(tfs.id)) && e != g_E && P32(e, 0xC4) == tfs.shape && (P32(e, 0xBC) & 0x40000)) ent_destroy(e);
+        tfs.unit = 0; return;
+    }
+    if (!rd(g_app + 0xA0, 0x50) || ((int)P32(g_app, 0xD0) > 0 && !P32(g_app, 0xD4))) { tfs.unit = 0; return; }   /* another game is loaded */
+    w = (BYTE *)P32(g_app, 0x1C); if (!rd(w + 0x28, 0x10)) return;
+    if (own) {
+        tfs.shape = (DWORD)g_U; tfs.id = P32(g_E, 0xB4); if (tfs.unit) return;
+        tfs.unit = P32(w, 0x28); tfs.hp = P32(w, 0x2C); n = (const char *)P32(w, 0x30);
+        for (i = 0; i < 47 && n && rd(n + i, 1) && n[i]; i++) tfs.type[i] = n[i];
+        tfs.type[i] = 0; if (!i) tfs.unit = 0;
+    } else if (tfs.unit && P32(w, 0x28) == tfs.shape) {
+        P32(w, 0x28) = tfs.unit; P32(w, 0x2C) = tfs.hp; ((void (__thiscall *)(void*, const char*))0x4A7F90)(w + 0x30, tfs.type);
+        tfs.unit = 0; logw("Verwandeln: Mission hat uebernommen, Drache wieder gesichert");
+    }
+}
+static int tf_into(int k)
+{
+    BYTE *g = game_obj(), *e, *h, *o; float p[3], mx; char b[96];
+    if (!mode_ready() || transformed() || jm_ent() || P32(g_U, 0xF08) || k < 0 || k >= NFOE || foe_check(k) <= 0) return 0;
+    p[0] = PF(g_E, 0x144); p[1] = PF(g_E, 0x148); p[2] = 0; mx = PF(g_H, 0xC);
+    e = ((BYTE *(__thiscall *)(void*, const char*, int, float*))0x522FE0)(g, foes[k].name, 4, p);
+    if (!ent_ok(e) || !P32(e, 0xC4) || !P32(e, 0xC8)) { ent_destroy(e); logw("Verwandeln: Einheit nicht erzeugt"); return 0; }
+    ((void (__thiscall *)(void*, void*))0x42B8F0)(g_P, e);
+    if ((DWORD)G_UNITLIST(g_P + 0x30) != P32(e, 0xC4)) {   /* not taken over: undo (0x42B940 would leave the player without a unit) */
+        if ((o = (BYTE *)P32(g_P, 0xB0))) { P32(g_P, 0xB0) = 0; P32(o, 4)--; }
+        ent_destroy(e); logw("Verwandeln: vom Spiel abgelehnt"); return 0;
+    }
+    ((void (__thiscall *)(void*))0x42B940)(g_P);
+    find_player();
+    /* the death of the shape would end the game: +0xBC bit 0x40000 (script function SetMinHPLimit 0x48DC10) keeps it at half health, then
+       mode_tick changes back. So it gets twice its health, but at least twice the health of the dragon. */
+    P32(e, 0xBC) |= 0x40000;
+    if ((h = g_H)) { if (PF(h, 0xC) > mx) mx = PF(h, 0xC); PF(h, 8) = PF(h, 0xC) = 2.0f * mx; }
+    wsprintfA(b, "Verwandelt in %s: E=%08X, gesichert=%d", foes[k].name, (DWORD)g_E, transformed()); logw(b);
+    return 1;
+}
+static int tf_back(void)
+{
+    BYTE *old = g_E; float p[2];
+    if (!transformed() || !g_P || !g_E) return 0;
+    p[0] = PF(old, 0x144); p[1] = PF(old, 0x148);
+    ((void (__thiscall *)(void*, float*))0x42CA40)(g_P, p);
+    if (transformed()) { logw("Zurueckverwandeln fehlgeschlagen"); return 0; }
+    ent_destroy(old); find_player(); logw("Zurueckverwandelt");
+    return 1;
+}
+
+/* --- JetMan: hidden figure of the game (console command JetMan 0x522F20, entity in Game+0x30, input mode 4 = [App+0xC]+0xBC18).
+   It appears at (50, 50) and is moved to the dragon with 0x44BB40. The dragon waits in the world. --- */
+static float g_jmhp; static BYTE *g_jme;   /* health of the waiting dragon, its entity */
+static int jm_start(void)
+{
+    BYTE *g = game_obj(), *j, *t; float p[3]; char b[64];
+    if (!mode_ready() || jm_ent() || transformed() || !P32(g, 4) || ((PFN_TYPEIDX)0x4471F0)((void *)P32(g_app, 0x4C), "JetMan") < 0) return 0;
+    p[0] = PF(g_E, 0x144) + 8.0f; p[1] = PF(g_E, 0x148);
+    ((void (__cdecl *)(void))0x522F20)();
+    if (!(j = jm_ent()) || !rd(j, 0x200)) { logw("JetMan: nicht erzeugt"); return 0; }
+    t = (BYTE *)P32(g, 4); p[2] = ((float (__thiscall *)(void*, float*))0x5297D0)(t, p) + 2.0f;   /* ground height */
+    ((void (__thiscall *)(void*, float*))0x44BB40)(j, p);
+    g_jmhp = PF(g_H, 8); g_jme = g_E;
+    wsprintfA(b, "JetMan an: E=%08X", (DWORD)j); logw(b);
+    return 1;
+}
+static int jm_stop(int fetch)
+{
+    BYTE *g = game_obj(), *j = jm_ent(), *c, *in; float x, y; DWORD m = 1;
+    if (!j || !g_E || !rd(j, 0x200) || !rd(g_app, 0x44)) return 0;
+    x = PF(j, 0x144); y = PF(j, 0x148);
+    if ((in = (BYTE *)P32(g_app, 0xC)) && rd(in + 0xBC18, 4)) { m = P32(in, 0xBC18); if (m != 3 && m != 5 && m != 6) m = 1; } else in = 0;   /* 3, 5, 6 = a menu of the game is open */
+    if ((c = (BYTE *)P32(g_app, 0x34))) ((void (__thiscall *)(void*, void*, int))0x434620)(c, g_E, 1);   /* camera back to the dragon (drops its reference) */
+    P32(g, 0x30) = 0;
+    if ((int)--P32(j, 4) <= 0) ((void (__thiscall *)(void*, int))P32((BYTE *)P32(j, 0), 0))(j, 1);
+    else ent_destroy(j);                                     /* last reference: the destructor sets input and cursor back */
+    if (in) ((void (__thiscall *)(void*, int))0x4BAA60)(in, (int)m);   /* in any case: input mode 4 without JetMan would crash */
+    if ((in = (BYTE *)P32(g_app, 0x40)) && rd(in, 0x30)) { P8(in, 0x22) = 1; ((void (__thiscall *)(void*, int))0x4CF650)(in, 1); }
+    if (c) ((void (__thiscall *)(void*, int))0x43AEB0)(c, 0);
+    if (fetch && g_U) G_TELEPORT(g_U, x, y);
+    g_jmprot = 0; g_jme = 0; logw("JetMan aus");
+    return 1;
+}
+
+/* --- waves: monsters appear around the dragon, the next wave comes after the last one is dead. Units are kept as entity IDs. --- */
+static const char *const wv_t[] = { "Bug", "BugGreen", "Stardrud", "Yackurd", "Chikus", "Zombi", "SmallSnatcher", "Earther", "Zerborg", "Snatcher", "Trixxter", "Ganglin",
+    "BigBug", "Twoheader", "BioHelekopter", "BigEarther", "Elefantom", "SinisterWing", "Chikusum", "Pluchido", "Meduza", "Amfibrahiy", "Creeper", "EartherSum", "Guarno", "TwoheaderBig" };   /* by XP value */
+#define NWT ((int)(sizeof(wv_t) / sizeof(wv_t[0])))
+static struct { int on, ph, n, todo, tot, boss, cnt, won; double t, back, last; void *area; DWORD id[32]; } wv;   /* ph: 0 pause until t, 1 fight */
+static BYTE *wv_mid(void) { BYTE *j = jm_ent(); return j && rd(j, 0x150) ? j : g_E; }   /* the enemies come to JetMan while he is active */
+static int wv_rnd(int n) { static DWORD s; if (!s) s = GetTickCount() | 1; s = s * 1103515245u + 12345u; return (int)((s >> 16) % (DWORD)n); }
+static const float wv_dir[16] = { 1, .924f, .707f, .383f, 0, -.383f, -.707f, -.924f, -1, -.924f, -.707f, -.383f, 0, .383f, .707f, .924f };
+static void wv_pos(float *p, float d) { BYTE *m = wv_mid(); int a = wv_rnd(16); d *= 0.85f + 0.02f * (float)wv_rnd(16); p[0] = PF(m, 0x144) + wv_dir[a] * d; p[1] = PF(m, 0x148) + wv_dir[(a + 12) & 15] * d; if (p[0] < 5) p[0] = 5; if (p[1] < 5) p[1] = 5; }
+static BYTE *ent_byid(DWORD id)
+{
+    BYTE *t, *e; if (!id || !rd(g_app + 0x50, 4) || !(t = (BYTE *)P32(g_app, 0x50))) return 0;
+    e = ((BYTE *(__thiscall *)(void*, DWORD))0x442090)(t, id); return ent_ok(e) ? e : 0;
+}
+static BYTE *wv_alive(DWORD id)   /* converted units count as defeated */
+{
+    BYTE *e = ent_byid(id); return e && P32(e, 0x120) == 3 && !(P32(e, 8) & 0x20) && !((BYTE (__thiscall *)(void*))0x43BD50)(e) && ent_hp(e, 0) > 0 ? e : 0;
+}
+static void wv_spawn(void)   /* one unit of the current wave */
+{
+    int hi = wv.n + 1, lo, k, i, lvl = 1 + (wv.n - 1) / 8, tr; float p[3]; BYTE *e, *g = game_obj();
+    if (hi > NWT - 1) hi = NWT - 1;
+    lo = hi - 5 - (wv.n < 24 ? wv.n : 24) / 6; if (lo < 0) lo = 0;
+    if (lvl > 4) lvl = 4;
+    for (tr = 0; tr < 8; tr++) {
+        k = lo + wv_rnd(hi - lo + 1);
+        if (wv.boss) { k = hi + 4 < NWT ? hi + 4 : NWT - 1; k -= tr; lvl = lvl < 3 ? lvl + 2 : 4; }   /* every 5th wave has a leader */
+        if (k >= 0 && (i = foe_index(wv_t[k])) >= 0 && foe_check(i) > 0) break;
+    }
+    wv.boss = 0; wv.todo--; if (tr == 8) return;
+    wv_pos(p, (float)wv_dst[cfg.wvdst]); p[2] = 0;
+    e = ((BYTE *(__thiscall *)(void*, const char*, int, float*))0x522FE0)(g, wv_t[k], 3, p);
+    if (!ent_ok(e) || wv.cnt >= 32) return;
+    if (lvl > 1) ent_xpto(e, (float)((lvl - 1) * (lvl - 1) * 500));
+    wv.id[wv.cnt++] = P32(e, 0xB4);
+}
+static void wv_stop(int why)   /* 0 button, 1 dragon dead, 2 other area or game, 3 network game, 4 no enemy could be created */
+{
+    char b[96]; int i;
+    if (!wv.on) return;
+    if (!why) for (i = 0; i < wv.cnt; i++) ent_destroy(wv_alive(wv.id[i]));
+    wsprintfA(b, TR("Wellenmodus beendet: %d Wellen geschafft", "Wave mode over: %d waves cleared"), wv.won);
+    if (why != 2 && g_U) game_msg(b, 6.0f);
+    wsprintfA(b, "Wellen: Ende (Grund %d), geschafft %d, bei Welle %d", why, wv.won, wv.n); logw(b);
+    wv.on = 0; wv.cnt = wv.todo = 0;
+}
+static void wv_start(void)
+{
+    char b[80]; BYTE *w = world_time();
+    if (!mode_ready() || !w) { scpy(g_msg, TR("GERADE NICHT MOEGLICH", "NOT POSSIBLE RIGHT NOW")); g_msgt = 180; return; }
+    memset(&wv, 0, sizeof(wv)); cur_area();
+    wv.on = 1; wv.n = wv_st[cfg.wvst]; wv.area = g_aobj; wv.last = PD(w, 0x50); wv.t = wv.last + 4.0;
+    wsprintfA(b, TR("Wellenmodus: Welle %d kommt", "Wave mode: wave %d is coming"), wv.n); game_msg(b, 3.0f); logw(b);
+    scpy(g_msg, TR("WELLENMODUS LAEUFT", "WAVE MODE RUNNING")); g_msgt = 180;
+}
+static void wv_tick(void)
+{
+    static DWORD lt; BYTE *w = world_time(); double now; char b[96]; int i, k;
+    if (!wv.on) return;
+    if (g_netlock) { wv_stop(3); return; }
+    if (!world_runs() || !w) return;                          /* game menu */
+    if (!g_U || !g_E || !g_H) { wv_stop(2); return; }
+    now = PD(w, 0x50); cur_area();
+    if (g_aobj != wv.area || now < wv.last - 1.0) { wv_stop(2); return; }   /* other area or another game loaded */
+    wv.last = now;
+    if (PF(g_H, 8) <= 0 || (P8(g_E, 0x38) & 1)) { wv_stop(1); return; }
+    if (!wv.ph) {
+        if (now < wv.t) return;
+        wv.ph = 1; wv.cnt = 0; wv.tot = (4 + wv.n) * wv_amt[cfg.wvamt] / 100; if (wv.tot < 2) wv.tot = 2; if (wv.tot > 24) wv.tot = 24;
+        if ((wv.boss = wv.n % 5 == 0)) wv.tot = wv.tot * 2 / 3 + 1;
+        wv.todo = wv.tot; wv.back = now + 12.0;
+        wsprintfA(b, wv.boss ? TR("Welle %d: %d Gegner und ein Anf\xFChrer", "Wave %d: %d enemies and a leader") : TR("Welle %d: %d Gegner", "Wave %d: %d enemies"), wv.n, wv.boss ? wv.tot - 1 : wv.tot);
+        game_msg(b, 4.0f); return;
+    }
+    if (wv.todo > 0) { wv_spawn(); if (wv.todo <= 0 && !wv.cnt) wv_stop(4); return; }   /* one per frame */
+    if (GetTickCount() - lt < 200) return;
+    lt = GetTickCount();
+    for (i = k = 0; i < wv.cnt; i++) if (wv_alive(wv.id[i])) wv.id[k++] = wv.id[i];
+    wv.cnt = k;
+    if (k && now >= wv.back) {                                /* lost units come back into the ring */
+        float d = (float)wv_dst[cfg.wvdst] * 2.0f + 100.0f, p[2]; BYTE *m = wv_mid(); wv.back = now + 8.0;
+        for (i = 0; i < k; i++) { BYTE *e = wv_alive(wv.id[i]); float dx = PF(e, 0x144) - PF(m, 0x144), dy = PF(e, 0x148) - PF(m, 0x148);
+            if (dx * dx + dy * dy > d * d) { wv_pos(p, (float)wv_dst[cfg.wvdst]); G_TELEPORT((BYTE *)P32(e, 0xC4), p[0], p[1]); } }
+    }
+    if (k) return;
+    wv.won++; if (wv.n > cfg.wvbest) { cfg.wvbest = wv.n; ini_set("Waves", "Best", wv.n); }
+    if (cfg.wvheal && PF(g_H, 0xC) > 0) PF(g_H, 8) = PF(g_H, 0xC);
+    wsprintfA(b, TR("Welle %d geschafft - weiter in %d s", "Wave %d cleared - next in %d s"), wv.n, wv_pau[cfg.wvpau]); game_msg(b, 4.0f);
+    wv.n++; wv.ph = 0; wv.t = now + (double)wv_pau[cfg.wvpau];
+}
+static void mode_tick(void)   /* every frame from do_requests, after find_player */
+{
+    BYTE *j = jm_ent(), *h, *in; int own;
+    g_jmprot = 0;
+    if (j && rd(j, 0x200) && g_app) {
+        if ((h = (BYTE *)P32(j, 0xC8)) && rd(h, 0x10)) PF(h, 8) = PF(h, 0xC) = 1e6f;   /* JetMan must not die: the game does not clean up then */
+        if (g_U && g_H) {
+            if (!g_jme) { g_jme = g_E; g_jmhp = 0; }         /* console command or savegame */
+            g_jmprot = 1; if (g_jme == g_E && g_jmhp > 0 && PF(g_H, 8) < g_jmhp) PF(g_H, 8) = g_jmhp;
+            if ((P8(j, 0x38) & 1) || !P32(j, 0xC) || g_jme != g_E || must_end()) jm_stop(0);   /* other unit: a mission has transformed the player */
+            else if (world_runs() && rd(g_app + 0xC, 4) && (in = (BYTE *)P32(g_app, 0xC)) && rd(in + 0xBC18, 4) && P32(in, 0xBC18) == 1)
+                ((void (__thiscall *)(void*, int))0x4BAA60)(in, 4);                       /* a closed game menu switches to dragon control */
+        }
+    } else {
+        g_jmhp = 0; g_jme = 0;
+        if (!j && world_runs() && rd(g_app + 0xC, 4) && (in = (BYTE *)P32(g_app, 0xC)) && rd(in + 0xBC18, 4) && P32(in, 0xBC18) == 4) ((void (__thiscall *)(void*, int))0x4BAA60)(in, 1);   /* JetMan input without JetMan */
+    }
+    tf_guard(own = tf_own());
+    if (own) {
+        P32(g_E, 0xBC) |= 0x40000;
+        if (must_end()) tf_back();
+        else if (g_H && world_runs() && PF(g_H, 8) < 0.505f * PF(g_H, 0xC)) { tf_back(); game_msg(TR("Zu wenig Leben: wieder Drache", "Low health: dragon again"), 4.0f); }
+    }
+    if (g_req_tf) {
+        int r = g_req_tf; g_req_tf = 0;
+        if (r == 1) { if (tf_into(cfg.tfu)) wsprintfA(g_msg, TR("VERWANDELT IN %.24s", "TRANSFORMED INTO %.24s"), foes[cfg.tfu].name); else scpy(g_msg, TR("VERWANDELN GERADE NICHT MOEGLICH", "TRANSFORMING NOT POSSIBLE RIGHT NOW")); }
+        else scpy(g_msg, own && tf_back() ? TR("WIEDER DRACHE", "DRAGON AGAIN") : TR("GERADE NICHT MOEGLICH", "NOT POSSIBLE RIGHT NOW"));
+        g_msgt = 180;
+    }
+    if (g_req_jm) {
+        int r = g_req_jm; g_req_jm = 0;
+        if (r == 1) scpy(g_msg, jm_start() ? TR("JETMAN AN - MENUE SCHLIESSEN", "JETMAN ON - CLOSE THE MENU") : TR("JETMAN GERADE NICHT MOEGLICH", "JETMAN NOT POSSIBLE RIGHT NOW"));
+        else scpy(g_msg, jm_stop(r == 3) ? TR("WIEDER DRACHE", "DRAGON AGAIN") : TR("GERADE NICHT MOEGLICH", "NOT POSSIBLE RIGHT NOW"));
+        g_msgt = 180;
+    }
+    if (g_req_wv) { int r = g_req_wv; g_req_wv = 0; if (r == 1) wv_start(); else wv_stop(0); }
+    wv_tick();
+}
+static void tab_modes(int x, int y, int w, int ingame)
+{
+    char l[96]; int s = g_s, lh = 10 * s, bw = 4 * 6 * s, own = ingame && tf_own(), tr = ingame && transformed(), jm = ingame && jm_ent() != 0, lock = !ingame || g_netlock, sx = x + w * 11 / 20, sw = w - (sx - x) - 6 * s, n, i, k;
+    sect(x, &y, w, TR("VERWANDELN", "TRANSFORM"));
+    for (i = 0; i < 2; i++) if (button(i ? x + w - bw : x, y, bw, lh, i ? ">" : "<", !tr)) {
+        for (k = 0; k < NFOE; k++) { cfg.tfu = (cfg.tfu + (i ? 1 : NFOE - 1)) % NFOE; if (!ingame || foe_check(cfg.tfu) > 0) break; } ini_set("Modes", "Shape", cfg.tfu); }
+    if (own) wsprintfA(l, TR("DU BIST: %s", "YOU ARE: %s"), ent_name(g_E)); else scpy(l, foes[cfg.tfu].name);
+    text(x + (w - slen(l) * 6 * s) / 2, y + 2 * s, l, own ? 0xFF80FF80 : 0xFFFFE0A0); y += lh + 3 * s;
+    if (own) { if (button(x, y, w, lh + 2 * s, TR("ZURUECK ZUM DRACHEN", "BACK TO THE DRAGON"), !lock)) g_req_tf = 2; }
+    else if (button(x, y, w, lh + 2 * s, tr ? TR("MISSION HAT DICH VERWANDELT", "TRANSFORMED BY THE MISSION") : TR("VERWANDELN", "TRANSFORM"), !lock && !tr && !jm)) g_req_tf = 1;
+    y += lh + 5 * s;
+    text(x, y, TR("STEUERUNG WIE BEIM DRACHEN. BEI HALBEM LEBEN WIRST DU WIEDER DRACHE.", "CONTROLS LIKE THE DRAGON. AT HALF HEALTH YOU BECOME THE DRAGON AGAIN."), 0xFF909090); y += lh;
+    text(x, y, TR("AUCH BEIM SPEICHERN UND REISEN. BODENTIERE BLEIBEN AM BODEN.", "ALSO WHEN YOU SAVE OR TRAVEL. GROUND UNITS STAY ON THE GROUND."), 0xFF909090); y += lh + 8 * s;
+
+    sect(x, &y, w, TR("JETMAN (VERSTECKTE FIGUR DES SPIELS)", "JETMAN (HIDDEN FIGURE OF THE GAME)"));
+    if (!jm) { if (button(x, y, w, lh + 2 * s, TR("ALS JETMAN AUSSTEIGEN", "GET OUT AS JETMAN"), !lock && !tr)) g_req_jm = 1; }
+    else {
+        if (button(x, y, w / 2 - s, lh + 2 * s, TR("ZURUECK ZUM DRACHEN", "BACK TO THE DRAGON"), 1)) g_req_jm = 2;
+        if (button(x + w / 2 + s, y, w / 2 - s, lh + 2 * s, TR("DRACHEN HIERHER HOLEN", "FETCH THE DRAGON"), 1)) g_req_jm = 3;
+    }
+    y += lh + 5 * s;
+    text(x, y, TR("RICHTUNGSTASTEN = LAUFEN, MAUS = UMSEHEN, LINKS = SCHUSS,", "DIRECTION KEYS = RUN, MOUSE = LOOK, LEFT BUTTON = SHOOT,"), 0xFF909090); y += lh;
+    text(x, y, TR("RECHTS = JETPACK, WAFFENTASTEN 1-3. DER DRACHE WARTET UNVERWUNDBAR.", "RIGHT = JET PACK, WEAPON KEYS 1-3. THE DRAGON WAITS, INVULNERABLE."), 0xFF909090); y += lh + 8 * s;
+
+    sect(x, &y, w, TR("WELLENMODUS", "WAVE MODE"));
+#define WROW(id, var, nn, ...) wsprintfA(l, __VA_ARGS__); text(x, y, l, 0xFFE0E0E0); cfg.var = slider(id, sx, y + 3 * s, sw, nn, cfg.var); y += lh + 4 * s;
+    WROW(256, wvst, NWS, TR("ERSTE WELLE: %d", "FIRST WAVE: %d"), wv_st[cfg.wvst])
+    WROW(512, wvamt, NWA, TR("ANZAHL DER GEGNER: %d %%", "NUMBER OF ENEMIES: %d %%"), wv_amt[cfg.wvamt])
+    WROW(1024, wvpau, NWP, TR("PAUSE ZWISCHEN WELLEN: %d S", "PAUSE BETWEEN WAVES: %d S"), wv_pau[cfg.wvpau])
+    WROW(2048, wvdst, NWD, TR("ABSTAND DER GEGNER: %d", "DISTANCE OF ENEMIES: %d"), wv_dst[cfg.wvdst])
+#undef WROW
+    n = toggle(x, y, w, TR("NACH JEDER WELLE HEILEN", "HEAL AFTER EVERY WAVE"), cfg.wvheal); if (n != cfg.wvheal) { cfg.wvheal = n; ini_set("Waves", "HealAfterWave", n); } y += lh + 4 * s;
+    if (button(x, y, w, lh + 2 * s, wv.on ? TR("WELLENMODUS BEENDEN", "STOP WAVE MODE") : TR("WELLENMODUS STARTEN", "START WAVE MODE"), wv.on || !lock)) g_req_wv = wv.on ? 2 : 1;
+    y += lh + 5 * s;
+    if (!wv.on) wsprintfA(l, TR("REKORD: WELLE %d", "BEST: WAVE %d"), cfg.wvbest);
+    else if (wv.ph) wsprintfA(l, TR("WELLE %d: NOCH %d VON %d GEGNERN   REKORD: %d", "WAVE %d: %d OF %d ENEMIES LEFT   BEST: %d"), wv.n, wv.cnt + wv.todo, wv.tot, cfg.wvbest);
+    else wsprintfA(l, TR("WELLE %d KOMMT IN %d S   REKORD: %d", "WAVE %d IN %d S   BEST: %d"), wv.n, (int)(wv.t - wv.last) + 1, cfg.wvbest);
+    text(x, y, l, wv.on ? 0xFFFFC040 : 0xFFC0C0C0); y += lh;
+    text(x, y, TR("MONSTER KOMMEN IM KREIS. JEDE 5. WELLE HAT EINEN ANFUEHRER.", "MONSTERS COME FROM ALL SIDES. EVERY 5TH WAVE HAS A LEADER."), 0xFF909090);
+}
+
 /* ---- v0.51: profiles (cheat combinations) in [Profile1..4] ---- */
 #define NPROF 4
 static const struct { int *v; const char *sec, *key; int nmax; } prof_f[] = {   /* nmax 0 = switch 0/1 */
@@ -1686,7 +2015,7 @@ static void sect_profiles(int x, int *py, int w)
     text(x, y + 2 * s, TR("NAMEN AENDERN: ROAR.INI [PROFILE1..4] NAME=", "RENAME: ROAR.INI [PROFILE1..4] NAME="), 0xFF707070);
     g_profl = g_en; *py = y + lh + 8 * s;
 }
-/* ---- v0.50: debug page (header button DBG, cfg.tab = 8) ---- */
+/* ---- v0.50: debug page (header button DBG, cfg.tab = NTABS) ---- */
 static void tab_debug(int x, int y, int w)
 {
     int s = g_s, lh = 10 * s, n;
@@ -1756,7 +2085,7 @@ static void tab_extra(int x, int y, int w)
     }
     sect_profiles(x, &y, w);
 }
-#define NTABS 8
+#define NTABS 9
 /* v0.75: the menu is an EmberSight panel (roar_panel): EmberSight (embersight.dll) draws frame, header
    (title, DBG, DE/EN, ZOOM), tabs, footer and cursor and owns the overlay mouse; coordinates are
    EmberSight UI coordinates. Without embersight.dll there is no menu (cheats from roar.ini stay active). */
@@ -1765,7 +2094,7 @@ static void ui(void)
     ES_UI *u = g_esui;
     int s = g_s, lh = 10 * s, cw = u->w, yc, ch, xa = u->x, t, ingame;
     static int prevtab;
-    static const char *const tabl[2][NTABS] = { { "DRACHE", "KAMPF", "ZIEL", "BUFFS", "WELT", "GEGNER", "ZAUBER", "EXTRA" }, { "DRAGON", "COMBAT", "TARGET", "BUFFS", "WORLD", "SPAWN", "SPELLS", "EXTRA" } };
+    static const char *const tabl[2][NTABS] = { { "DRACHE", "KAMPF", "ZIEL", "BUFFS", "WELT", "GEGNER", "ZAUBER", "EXTRA", "MODI" }, { "DRAGON", "COMBAT", "TARGET", "BUFFS", "WORLD", "SPAWN", "SPELLS", "EXTRA", "MODES" } };
     const char *const *tabs = tabl[g_en];
     g_click = u->click && !g_drag;
     ingame = g_U != 0;
@@ -1789,12 +2118,17 @@ static void ui(void)
     case 5: tab_foes(xa, yc, cw, ch, ingame); break;
     case 6: spell_menu(xa, yc, cw, ch); break;
     case 7: tab_extra(xa, yc, cw); break;
+    case 8: tab_modes(xa, yc, cw, ingame && g_E != 0); break;   /* v0.81 */
     case NTABS: tab_debug(xa, yc, cw); break;
     }
     u->y = yc + ch;
 
     /* footer: message or hint */
     if (g_msgt > 0) { g_msgt--; u->footer(u, g_msg, 0xFF80FF80); }
+    else if (g_netlock && cfg.tab == 2) u->footer(u, TR("NETZSPIEL: STUFE UND KOPIEREN GESPERRT", "NETWORK GAME: LEVEL AND COPY LOCKED"), 0xFFFFC040);
+    else if (g_netlock && cfg.tab == 4) u->footer(u, TR("NETZSPIEL: REISEN, ZEIT, TEMPO, STADT GESPERRT", "NETWORK GAME: TRAVEL, TIME, SPEED, TOWN LOCKED"), 0xFFFFC040);
+    else if (g_netlock && cfg.tab == 5) u->footer(u, TR("NETZSPIEL: SPAWNEN UND LAIR-BAU GESPERRT", "NETWORK GAME: SPAWN AND LAIR BUILD LOCKED"), 0xFFFFC040);
+    else if (g_netlock && cfg.tab == 8) u->footer(u, TR("NETZSPIEL: ALLE MODI GESPERRT", "NETWORK GAME: ALL MODES LOCKED"), 0xFFFFC040);
     else u->footer(u, TR("X: SCHLIESSEN  -  KOPF ZIEHEN: VERSCHIEBEN", "X: CLOSE  -  DRAG HEADER: MOVE"), 0xFF707070);
 
     if (!g_btn && g_drag) {
@@ -1813,6 +2147,10 @@ static void ui(void)
         if (g_save & 131072) ini_set("Combat", "Radius", cfg.krad);
         if (g_save & 524288) ini_set("Cheats", "FlightSpeed", cfg.fly);
         if (g_save & 4194304) ini_set("Cheats", "ClimbSpeed", cfg.climb);
+        if (g_save & 256) ini_set("Waves", "StartWave", cfg.wvst);   /* v0.81 */
+        if (g_save & 512) ini_set("Waves", "Amount", cfg.wvamt);
+        if (g_save & 1024) ini_set("Waves", "Pause", cfg.wvpau);
+        if (g_save & 2048) ini_set("Waves", "Distance", cfg.wvdst);
         g_save = 0; g_drag = 0;
     }
 }
@@ -1899,6 +2237,11 @@ static void give_spell(void *unit, const char *name)
 static void do_requests(void)   /* call game functions outside of Begin/EndScene */
 {
     char a[24];
+    if (g_netlock && (g_req_areatp || g_req_town || g_req_en || g_req_spawn || g_req_lair || g_req_tgt >= 4)) {   /* v0.80 */
+        g_req_areatp = g_req_town = g_req_en = g_req_spawn = g_req_lair = 0; if (g_req_tgt >= 4) g_req_tgt = 0;   /* 4..7 = level, copy */
+        scpy(g_msg, TR("IM NETZSPIEL GESPERRT", "LOCKED IN A NETWORK GAME")); g_msgt = 180;
+    }
+    mode_tick();   /* v0.81: before a journey (dragon back first) */
     combat_requests();
     if (g_req_areatp) {   /* v0.51: like script TeleportPlayerToArea 0x48E900: App::0x46A5A0(name, 1) queues the change (frame update 0x46CEF5 -> World::0x51CE20) */
         int k = g_req_areatp - 1; BYTE *wd, **ga; const char *an; int na;
@@ -2028,6 +2371,7 @@ static HRESULT WINAPI hk_Present(void *dev, const void *a, const void *b, HWND w
     if (find_player()) { static BYTE *lastU; if (g_U != lastU) { char b[96]; lastU = g_U;
         wsprintfA(b, "Spieler: P=%08X U=%08X E=%08X H=%08X", (DWORD)g_P, (DWORD)g_U, (DWORD)g_E, (DWORD)g_H); dlogw(b); } }
     dsm_frame();
+    net_tick();   /* v0.80 */
     apply_cheats();
     slots_check();
     poll_keys();
